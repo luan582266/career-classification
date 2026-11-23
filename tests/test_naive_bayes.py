@@ -340,3 +340,78 @@ class TestIntegrationWithSurveyData:
         proba_list = model.predict_proba(rows[:5])
         for proba in proba_list:
             assert sum(proba.values()) == pytest.approx(1.0)
+
+
+# ----------------------------------------------------------------------
+# 6. Bổ sung: lỗi khi chưa fit, bảng tần suất 16 đặc trưng x N1-N4 và độ chính xác
+# ----------------------------------------------------------------------
+class TestNotFittedErrors:
+    def test_predict_proba_before_fit_raises(self) -> None:
+        model = CategoricalNaiveBayes(feature_order=["mon"])
+        with pytest.raises(RuntimeError):
+            model.predict_proba([{"mon": "Toan"}])
+
+    def test_compute_log_joint_score_before_fit_raises(self) -> None:
+        model = CategoricalNaiveBayes(feature_order=["mon"])
+        with pytest.raises(RuntimeError):
+            model.compute_log_joint_score({"mon": "Toan"}, "N1")
+
+    def test_predict_one_before_fit_raises(self) -> None:
+        model = CategoricalNaiveBayes(feature_order=["mon"])
+        with pytest.raises(RuntimeError):
+            model.predict_one({"mon": "Toan"})
+
+
+class TestProcessedSurveyData:
+    @staticmethod
+    def _load(path):
+        pd = pytest.importorskip("pandas")
+        from src import schema
+
+        if not path.exists():
+            pytest.skip("Chưa có data/processed/*.csv (chạy `python -m src.preprocess`).")
+        frame = pd.read_csv(path)
+        features = list(schema.FEATURE_COLUMNS)
+        return frame[features].to_dict("records"), frame[schema.TARGET_COLUMN].tolist()
+
+    def test_frequency_table_covers_16_features_by_4_classes(self) -> None:
+        from src import config, schema
+
+        rows, labels = self._load(config.TRAIN_DATA_PATH)
+        model = CategoricalNaiveBayes().fit(rows, labels)
+
+        assert len(model.feature_order) == 16
+        assert model.classes_ == tuple(schema.VALID_TARGET_LABELS)
+        assert set(model.feature_value_counts_) == set(schema.FEATURE_COLUMNS)
+
+        for feature in schema.FEATURE_COLUMNS:
+            by_class = model.feature_value_counts_[feature]
+            assert set(by_class) == set(schema.VALID_TARGET_LABELS)
+            for label in schema.VALID_TARGET_LABELS:
+                # Tổng tần suất của mỗi (đặc trưng, lớp) bằng số mẫu của lớp đó.
+                assert sum(by_class[label].values()) == model.class_counts_[label]
+                assert model.feature_class_totals_[feature][label] == model.class_counts_[label]
+            assert model.feature_cardinality_[feature] == len(
+                model.feature_known_values_[feature]
+            ) + 1
+
+        # Tập Train phân tầng: mỗi nhóm nghề N1-N4 có 600 mẫu, tổng 2400.
+        assert model.class_counts_ == {label: 600 for label in schema.VALID_TARGET_LABELS}
+        assert sum(math.exp(v) for v in model.log_priors_.values()) == pytest.approx(1.0)
+
+    def test_accuracy_on_validation_set_beats_chance(self) -> None:
+        from src import config, schema
+
+        train_rows, train_labels = self._load(config.TRAIN_DATA_PATH)
+        val_rows, val_labels = self._load(config.VAL_DATA_PATH)
+        model = CategoricalNaiveBayes(alpha=1.0).fit(train_rows, train_labels)
+
+        predictions = model.predict(val_rows)
+
+        assert len(predictions) == len(val_labels)
+        assert set(predictions) <= set(schema.VALID_TARGET_LABELS)
+        accuracy = sum(p == t for p, t in zip(predictions, val_labels)) / len(val_labels)
+        assert accuracy > 0.5  # 4 lớp cân bằng: ngẫu nhiên chỉ khoảng 0.25
+
+        for proba in model.predict_proba(val_rows[:20]):
+            assert sum(proba.values()) == pytest.approx(1.0)

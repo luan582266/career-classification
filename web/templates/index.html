@@ -1,1 +1,1031 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hệ thống Phân loại &amp; Tư vấn Nhóm nghề (ID3 &amp; Naive Bayes)</title>
+  <!-- Hỗ trợ cả mở trực tiếp file tĩnh và chạy qua Flask server -->
+  <link rel="stylesheet" href="../static/css/style.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <!-- ================= NAVIGATION TABS ================= -->
+  <div class="nav-bar">
+    <div class="container">
+      <nav class="tab-nav" role="tablist" aria-label="Chế độ sử dụng hệ thống">
+        <button
+          type="button"
+          class="tab-btn active"
+          role="tab"
+          id="tab-btn-survey"
+          aria-selected="true"
+          aria-controls="panel-survey"
+          data-tab-target="panel-survey"
+        >
+          <span class="tab-step">01</span>
+          <span class="tab-label">
+            <strong>Khảo sát trắc nghiệm cá nhân</strong>
+            <small>Đánh giá 14 câu Likert &amp; 2 định hướng</small>
+          </span>
+        </button>
 
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          id="tab-btn-batch"
+          aria-selected="false"
+          aria-controls="panel-batch"
+          data-tab-target="panel-batch"
+        >
+          <span class="tab-step">02</span>
+          <span class="tab-label">
+            <strong>Dự đoán danh sách bằng file CSV</strong>
+            <small>Tải tệp khảo sát &amp; xuất báo cáo hàng loạt</small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          id="tab-btn-dashboard"
+          aria-selected="false"
+          aria-controls="panel-dashboard"
+          data-tab-target="panel-dashboard"
+        >
+          <span class="tab-step">03</span>
+          <span class="tab-label">
+            <strong>Bảng điều khiển báo cáo số liệu</strong>
+            <small>So sánh ID3, Naive Bayes &amp; Confusion Matrix</small>
+          </span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="container main-content">
+
+    <!-- ============================================================
+         TAB 1: KHẢO SÁT TRẮC NGHIỆM CÁ NHÂN
+         ============================================================ -->
+    <section
+      id="panel-survey"
+      class="tab-panel active"
+      role="tabpanel"
+      aria-labelledby="tab-btn-survey"
+    >
+      <div class="panel-intro">
+        <div>
+          <h2>Phiếu Khảo sát Trắc nghiệm Định hướng Nghề nghiệp Cá nhân</h2>
+          <p>Chọn mức điểm từ <strong>1</strong> đến <strong>5</strong> cho 14 tiêu chí tự đánh giá và lựa chọn <strong>Đối tượng công việc</strong>, <strong>Môi trường</strong> phù hợp nhất với bạn.</p>
+        </div>
+        <div class="quick-actions">
+          <span class="quick-label">Điền nhanh hồ sơ mẫu:</span>
+          <button type="button" class="btn btn-chip" data-preset="N1">Mẫu N1 (Công nghệ)</button>
+          <button type="button" class="btn btn-chip" data-preset="N2">Mẫu N2 (Kinh doanh)</button>
+          <button type="button" class="btn btn-chip" data-preset="N3">Mẫu N3 (Sáng tạo)</button>
+          <button type="button" class="btn btn-chip" data-preset="N4">Mẫu N4 (Xã hội)</button>
+        </div>
+      </div>
+
+      <form id="survey-form" class="survey-layout" novalidate>
+        <div class="survey-questions">
+
+          <!-- PHẦN A: 8 CÂU HỎI KỸ NĂNG & NĂNG LỰC (LIKERT 1-5) -->
+          <div class="card form-section">
+            <div class="section-header">
+              <div>
+                <span class="section-tag">Phần 1 / 3 &bull; 8 Đặc trưng định lượng</span>
+                <h3>Nhóm Năng lực &amp; Kỹ năng Cá nhân</h3>
+                <p>Thang điểm Likert: <strong>1</strong> = Rất kém &bull; <strong>2</strong> = Kém &bull; <strong>3</strong> = Trung bình &bull; <strong>4</strong> = Khá &bull; <strong>5</strong> = Giỏi</p>
+              </div>
+              <div class="scale-legend" aria-hidden="true">
+                <span class="legend-chip legend-chip--low">1–2: Low</span>
+                <span class="legend-chip legend-chip--med">3: Medium</span>
+                <span class="legend-chip legend-chip--high">4–5: High</span>
+              </div>
+            </div>
+
+            <div class="question-list">
+              <!-- Câu 1 -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index">01</span>
+                  <div>
+                    <label class="q-title">Khả năng tư duy logic</label>
+                    <p class="q-desc">Suy luận có hệ thống, phân tách vấn đề, tìm quy luật nguyên nhân – kết quả.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="Khả năng tư duy logic">
+                  <label class="likert-option"><input type="radio" name="Khả năng tư duy logic" value="1" required><span class="likert-pill"><b>1</b><small>Rất kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Khả năng tư duy logic" value="2"><span class="likert-pill"><b>2</b><small>Kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Khả năng tư duy logic" value="3"><span class="likert-pill"><b>3</b><small>TB</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Khả năng tư duy logic" value="4"><span class="likert-pill"><b>4</b><small>Khá</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Khả năng tư duy logic" value="5" checked><span class="likert-pill"><b>5</b><small>Giỏi</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 2 -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index">02</span>
+                  <div>
+                    <label class="q-title">Năng lực tính toán và phân tích số liệu</label>
+                    <p class="q-desc">Làm việc với con số, thống kê, bảng biểu, công thức toán học và tài chính.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="Năng lực tính toán và phân tích số liệu">
+                  <label class="likert-option"><input type="radio" name="Năng lực tính toán và phân tích số liệu" value="1" required><span class="likert-pill"><b>1</b><small>Rất kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Năng lực tính toán và phân tích số liệu" value="2"><span class="likert-pill"><b>2</b><small>Kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Năng lực tính toán và phân tích số liệu" value="3"><span class="likert-pill"><b>3</b><small>TB</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Năng lực tính toán và phân tích số liệu" value="4" checked><span class="likert-pill"><b>4</b><small>Khá</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Năng lực tính toán và phân tích số liệu" value="5"><span class="likert-pill"><b>5</b><small>Giỏi</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 3 -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index">03</span>
+                  <div>
+                    <label class="q-title">Công nghệ</label>
+                    <p class="q-desc">Nhạy bén và thành thạo phần mềm, hệ thống kỹ thuật số, công cụ công nghệ mới.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="Công nghệ">
+                  <label class="likert-option"><input type="radio" name="Công nghệ" value="1" required><span class="likert-pill"><b>1</b><small>Rất kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Công nghệ" value="2"><span class="likert-pill"><b>2</b><small>Kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Công nghệ" value="3"><span class="likert-pill"><b>3</b><small>TB</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Công nghệ" value="4"><span class="likert-pill"><b>4</b><small>Khá</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Công nghệ" value="5" checked><span class="likert-pill"><b>5</b><small>Giỏi</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 4 -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index">04</span>
+                  <div>
+                    <label class="q-title">Sáng tạo</label>
+                    <p class="q-desc">Đề xuất ý tưởng mới, thẩm mỹ thiết kế, cách tiếp cận linh hoạt và khác biệt.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="Sáng tạo">
+                  <label class="likert-option"><input type="radio" name="Sáng tạo" value="1" required><span class="likert-pill"><b>1</b><small>Rất kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Sáng tạo" value="2" checked><span class="likert-pill"><b>2</b><small>Kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Sáng tạo" value="3"><span class="likert-pill"><b>3</b><small>TB</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Sáng tạo" value="4"><span class="likert-pill"><b>4</b><small>Khá</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Sáng tạo" value="5"><span class="likert-pill"><b>5</b><small>Giỏi</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 5 -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index">05</span>
+                  <div>
+                    <label class="q-title">Giao tiếp</label>
+                    <p class="q-desc">Trình bày, lắng nghe, thuyết trình, trao đổi thông tin rõ ràng và thuyết phục.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="Giao tiếp">
+                  <label class="likert-option"><input type="radio" name="Giao tiếp" value="1" required><span class="likert-pill"><b>1</b><small>Rất kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Giao tiếp" value="2"><span class="likert-pill"><b>2</b><small>Kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Giao tiếp" value="3" checked><span class="likert-pill"><b>3</b><small>TB</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Giao tiếp" value="4"><span class="likert-pill"><b>4</b><small>Khá</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Giao tiếp" value="5"><span class="likert-pill"><b>5</b><small>Giỏi</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 6 -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index">06</span>
+                  <div>
+                    <label class="q-title">Tổ chức</label>
+                    <p class="q-desc">Lập kế hoạch, điều phối công việc, quản lý thời gian và sắp xếp nguồn lực.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="Tổ chức">
+                  <label class="likert-option"><input type="radio" name="Tổ chức" value="1" required><span class="likert-pill"><b>1</b><small>Rất kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Tổ chức" value="2"><span class="likert-pill"><b>2</b><small>Kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Tổ chức" value="3" checked><span class="likert-pill"><b>3</b><small>TB</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Tổ chức" value="4"><span class="likert-pill"><b>4</b><small>Khá</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Tổ chức" value="5"><span class="likert-pill"><b>5</b><small>Giỏi</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 7 -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index">07</span>
+                  <div>
+                    <label class="q-title">Cẩn thận</label>
+                    <p class="q-desc">Sự tỉ mỉ, chú trọng độ chính xác chi tiết, tuân thủ tiêu chuẩn và hạn chế sai sót.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="Cẩn thận">
+                  <label class="likert-option"><input type="radio" name="Cẩn thận" value="1" required><span class="likert-pill"><b>1</b><small>Rất kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Cẩn thận" value="2"><span class="likert-pill"><b>2</b><small>Kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Cẩn thận" value="3"><span class="likert-pill"><b>3</b><small>TB</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Cẩn thận" value="4" checked><span class="likert-pill"><b>4</b><small>Khá</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Cẩn thận" value="5"><span class="likert-pill"><b>5</b><small>Giỏi</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 8 -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index">08</span>
+                  <div>
+                    <label class="q-title">Đồng cảm</label>
+                    <p class="q-desc">Thấu hiểu cảm xúc, kiên nhẫn lắng nghe và quan tâm hỗ trợ người khác.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="Đồng cảm">
+                  <label class="likert-option"><input type="radio" name="Đồng cảm" value="1" required><span class="likert-pill"><b>1</b><small>Rất kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Đồng cảm" value="2"><span class="likert-pill"><b>2</b><small>Kém</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Đồng cảm" value="3" checked><span class="likert-pill"><b>3</b><small>TB</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Đồng cảm" value="4"><span class="likert-pill"><b>4</b><small>Khá</small></span></label>
+                  <label class="likert-option"><input type="radio" name="Đồng cảm" value="5"><span class="likert-pill"><b>5</b><small>Giỏi</small></span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PHẦN B: 6 CÂU HỎI SỞ THÍCH NGHỀ NGHIỆP HOLLAND (RIASEC) -->
+          <div class="card form-section">
+            <div class="section-header">
+              <div>
+                <span class="section-tag">Phần 2 / 3 &bull; 6 Đặc trưng Holland Codes</span>
+                <h3>Nhóm Sở thích Nghề nghiệp RIASEC</h3>
+                <p>Thang điểm Likert: <strong>1</strong> = Rất không thích &bull; <strong>2</strong> = Không thích &bull; <strong>3</strong> = Bình thường &bull; <strong>4</strong> = Thích &bull; <strong>5</strong> = Rất thích</p>
+              </div>
+            </div>
+
+            <div class="question-list">
+              <!-- Câu 9: R -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index q-index--riasec">R</span>
+                  <div>
+                    <label class="q-title">RIASEC — Thực hành / Kỹ thuật (<code>RIASEC_R_Thuc_hanh</code>)</label>
+                    <p class="q-desc">Làm việc trực tiếp với công cụ, máy móc, thiết bị, phần cứng hoặc vận hành thực tế.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="RIASEC_R_Thuc_hanh">
+                  <label class="likert-option"><input type="radio" name="RIASEC_R_Thuc_hanh" value="1" required><span class="likert-pill"><b>1</b><small>Rất ghét</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_R_Thuc_hanh" value="2"><span class="likert-pill"><b>2</b><small>K.Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_R_Thuc_hanh" value="3"><span class="likert-pill"><b>3</b><small>B.Thường</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_R_Thuc_hanh" value="4" checked><span class="likert-pill"><b>4</b><small>Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_R_Thuc_hanh" value="5"><span class="likert-pill"><b>5</b><small>Rất thích</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 10: I -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index q-index--riasec">I</span>
+                  <div>
+                    <label class="q-title">RIASEC — Nghiên cứu / Phân tích (<code>RIASEC_I_Nghien_cuu</code>)</label>
+                    <p class="q-desc">Tìm tòi, suy luận logic, lập trình thuật toán, phân tích dữ liệu và giải quyết bài toán phức tạp.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="RIASEC_I_Nghien_cuu">
+                  <label class="likert-option"><input type="radio" name="RIASEC_I_Nghien_cuu" value="1" required><span class="likert-pill"><b>1</b><small>Rất ghét</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_I_Nghien_cuu" value="2"><span class="likert-pill"><b>2</b><small>K.Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_I_Nghien_cuu" value="3"><span class="likert-pill"><b>3</b><small>B.Thường</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_I_Nghien_cuu" value="4"><span class="likert-pill"><b>4</b><small>Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_I_Nghien_cuu" value="5" checked><span class="likert-pill"><b>5</b><small>Rất thích</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 11: A -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index q-index--riasec">A</span>
+                  <div>
+                    <label class="q-title">RIASEC — Nghệ thuật / Sáng tạo (<code>RIASEC_A_Nghe_thuat</code>)</label>
+                    <p class="q-desc">Thiết kế UI/UX, đồ họa, dựng phim, sáng tác nội dung số và biểu đạt ý tưởng độc đáo.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="RIASEC_A_Nghe_thuat">
+                  <label class="likert-option"><input type="radio" name="RIASEC_A_Nghe_thuat" value="1" required><span class="likert-pill"><b>1</b><small>Rất ghét</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_A_Nghe_thuat" value="2" checked><span class="likert-pill"><b>2</b><small>K.Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_A_Nghe_thuat" value="3"><span class="likert-pill"><b>3</b><small>B.Thường</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_A_Nghe_thuat" value="4"><span class="likert-pill"><b>4</b><small>Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_A_Nghe_thuat" value="5"><span class="likert-pill"><b>5</b><small>Rất thích</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 12: S -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index q-index--riasec">S</span>
+                  <div>
+                    <label class="q-title">RIASEC — Xã hội / Hỗ trợ cộng đồng (<code>RIASEC_S_Xa_hoi</code>)</label>
+                    <p class="q-desc">Giảng dạy, tư vấn tâm lý, phát triển nhân sự, chăm sóc sức khỏe và giúp đỡ con người.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="RIASEC_S_Xa_hoi">
+                  <label class="likert-option"><input type="radio" name="RIASEC_S_Xa_hoi" value="1" required><span class="likert-pill"><b>1</b><small>Rất ghét</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_S_Xa_hoi" value="2" checked><span class="likert-pill"><b>2</b><small>K.Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_S_Xa_hoi" value="3"><span class="likert-pill"><b>3</b><small>B.Thường</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_S_Xa_hoi" value="4"><span class="likert-pill"><b>4</b><small>Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_S_Xa_hoi" value="5"><span class="likert-pill"><b>5</b><small>Rất thích</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 13: E -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index q-index--riasec">E</span>
+                  <div>
+                    <label class="q-title">RIASEC — Thuyết phục / Quản lý (<code>RIASEC_E_Thuyet_phuc</code>)</label>
+                    <p class="q-desc">Dẫn dắt, đàm phán, kinh doanh, truyền thông thương hiệu và hướng tới mục tiêu kết quả.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="RIASEC_E_Thuyet_phuc">
+                  <label class="likert-option"><input type="radio" name="RIASEC_E_Thuyet_phuc" value="1" required><span class="likert-pill"><b>1</b><small>Rất ghét</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_E_Thuyet_phuc" value="2" checked><span class="likert-pill"><b>2</b><small>K.Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_E_Thuyet_phuc" value="3"><span class="likert-pill"><b>3</b><small>B.Thường</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_E_Thuyet_phuc" value="4"><span class="likert-pill"><b>4</b><small>Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_E_Thuyet_phuc" value="5"><span class="likert-pill"><b>5</b><small>Rất thích</small></span></label>
+                </div>
+              </div>
+
+              <!-- Câu 14: C -->
+              <div class="question-row">
+                <div class="question-info">
+                  <span class="q-index q-index--riasec">C</span>
+                  <div>
+                    <label class="q-title">RIASEC — Quy củ / Nghiệp vụ (<code>RIASEC_C_Quy_cu</code>)</label>
+                    <p class="q-desc">Làm việc có kế hoạch, tuân thủ quy trình, kiểm soát chất lượng, sổ sách và số liệu chính xác.</p>
+                  </div>
+                </div>
+                <div class="likert-group" role="radiogroup" aria-label="RIASEC_C_Quy_cu">
+                  <label class="likert-option"><input type="radio" name="RIASEC_C_Quy_cu" value="1" required><span class="likert-pill"><b>1</b><small>Rất ghét</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_C_Quy_cu" value="2"><span class="likert-pill"><b>2</b><small>K.Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_C_Quy_cu" value="3" checked><span class="likert-pill"><b>3</b><small>B.Thường</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_C_Quy_cu" value="4"><span class="likert-pill"><b>4</b><small>Thích</small></span></label>
+                  <label class="likert-option"><input type="radio" name="RIASEC_C_Quy_cu" value="5"><span class="likert-pill"><b>5</b><small>Rất thích</small></span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PHẦN C: 2 CÂU HỎI PHÂN LOẠI ĐỊNH TÍNH (DROPDOWN SELECT) -->
+          <div class="card form-section">
+            <div class="section-header">
+              <div>
+                <span class="section-tag">Phần 3 / 3 &bull; 2 Đặc trưng phân loại</span>
+                <h3>Định hướng Đối tượng Công việc &amp; Môi trường Làm việc</h3>
+                <p>Lựa chọn đối tượng bạn muốn tương tác hàng ngày và môi trường làm việc mong muốn.</p>
+              </div>
+            </div>
+
+            <div class="dropdown-grid">
+              <!-- Câu 15: Đối tượng công việc (19 giá trị) -->
+              <div class="field-group">
+                <label for="select-work-object" class="field-label">
+                  <span>15. Đối tượng công việc</span>
+                  <span class="badge-count">19 danh mục</span>
+                </label>
+                <div class="select-wrapper">
+                  <select id="select-work-object" name="Đối tượng công việc" class="custom-select" required>
+                    <option value="" disabled>-- Chọn đối tượng công việc --</option>
+                    <optgroup label="Nhóm Công nghệ – Kỹ thuật – Dữ liệu (N1)">
+                      <option value="Phần mềm" selected>Phần mềm</option>
+                      <option value="Dữ liệu">Dữ liệu</option>
+                      <option value="Máy móc - thiết bị">Máy móc - thiết bị</option>
+                    </optgroup>
+                    <optgroup label="Nhóm Kinh doanh – Tài chính – Vận hành (N2)">
+                      <option value="Khách hàng - thị trường">Khách hàng - thị trường</option>
+                      <option value="Tài chính - số liệu">Tài chính - số liệu</option>
+                      <option value="Sổ sách - chứng từ">Sổ sách - chứng từ</option>
+                      <option value="Quy trình - hoạt động">Quy trình - hoạt động</option>
+                      <option value="Chuỗi cung ứng - hàng hóa">Chuỗi cung ứng - hàng hóa</option>
+                    </optgroup>
+                    <optgroup label="Nhóm Sáng tạo – Truyền thông – Thiết kế (N3)">
+                      <option value="Sản phẩm số - Giao diện">Sản phẩm số - Giao diện</option>
+                      <option value="Nội dung - Truyền thông">Nội dung - Truyền thông</option>
+                      <option value="Thương hiệu - Quảng cáo">Thương hiệu - Quảng cáo</option>
+                      <option value="Hình ảnh - Ấn phẩm">Hình ảnh - Ấn phẩm</option>
+                      <option value="Video - Âm thanh">Video - Âm thanh</option>
+                    </optgroup>
+                    <optgroup label="Nhóm Giáo dục – Xã hội – Hỗ trợ con người (N4)">
+                      <option value="Học sinh - sinh viên">Học sinh - sinh viên</option>
+                      <option value="Con người - tri thức">Con người - tri thức</option>
+                      <option value="Tâm lý - hành vi">Tâm lý - hành vi</option>
+                      <option value="Cộng đồng - yếu thế">Cộng đồng - yếu thế</option>
+                      <option value="Nhân sự - tổ chức">Nhân sự - tổ chức</option>
+                      <option value="Bệnh nhân - y tế">Bệnh nhân - y tế</option>
+                    </optgroup>
+                  </select>
+                </div>
+                <small class="field-hint">Đối tượng cốt lõi mà bạn xử lý hoặc tương tác trực tiếp trong công việc.</small>
+              </div>
+
+              <!-- Câu 16: Môi trường (6 giá trị) -->
+              <div class="field-group">
+                <label for="select-environment" class="field-label">
+                  <span>16. Môi trường làm việc</span>
+                  <span class="badge-count">6 danh mục</span>
+                </label>
+                <div class="select-wrapper">
+                  <select id="select-environment" name="Môi trường" class="custom-select" required>
+                    <option value="" disabled>-- Chọn môi trường làm việc --</option>
+                    <option value="Phân tích chuyên sâu" selected>Phân tích chuyên sâu</option>
+                    <option value="Linh hoạt - sáng tạo">Linh hoạt - sáng tạo</option>
+                    <option value="Có quy trình">Có quy trình</option>
+                    <option value="Tương tác - hợp tác">Tương tác - hợp tác</option>
+                    <option value="Cạnh tranh - mục tiêu">Cạnh tranh - mục tiêu</option>
+                    <option value="Ổn định - rõ ràng">Ổn định - rõ ràng</option>
+                  </select>
+                </div>
+                <small class="field-hint">Phong cách văn hóa và nhịp độ tổ chức công việc bạn yêu thích.</small>
+              </div>
+            </div>
+
+            <!-- CẤU HÌNH MÔ HÌNH & NÚT SUBMIT -->
+            <div class="form-footer">
+              <div class="model-selector">
+                <label for="select-model" class="field-label-inline">Mô hình suy luận:</label>
+                <div class="select-wrapper select-wrapper--compact">
+                  <select id="select-model" name="model" class="custom-select">
+                    <option value="both" selected>So sánh cả ID3 &amp; Naive Bayes</option>
+                    <option value="id3">Cây quyết định ID3 (Decision Tree)</option>
+                    <option value="naive_bayes">Categorical Naive Bayes (Laplace α=1.0)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="action-buttons">
+                <button type="reset" id="btn-reset-survey" class="btn btn-secondary">Đặt lại mặc định</button>
+                <button type="submit" id="btn-submit-survey" class="btn btn-primary">
+                  <span>Phân tích &amp; Dự đoán Nhóm nghề</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CỘT PHẢI: KẾT QUẢ DỰ ĐOÁN & GIẢI THÍCH MÔ HÌNH -->
+        <aside class="survey-sidebar" aria-live="polite">
+          <div class="card result-card" id="survey-result-card">
+            <div class="result-header">
+              <span class="result-badge" id="result-group-code">N1</span>
+              <div>
+                <span class="result-sub">Kết quả gợi ý phù hợp nhất</span>
+                <h3 id="result-group-name">Công nghệ - Kỹ thuật - Phân tích</h3>
+              </div>
+            </div>
+
+            <div class="result-careers">
+              <span class="block-label">Nghề nghiệp cụ thể tiêu biểu:</span>
+              <div class="career-tags" id="result-career-tags">
+                <span class="career-tag">Lập trình viên</span>
+                <span class="career-tag">Chuyên viên phân tích dữ liệu</span>
+                <span class="career-tag">Kiểm thử phần mềm</span>
+                <span class="career-tag">Kỹ sư tự động hóa</span>
+              </div>
+            </div>
+
+            <!-- Xếp hạng xác suất / phân bố nhóm nghề -->
+            <div class="result-ranking">
+              <div class="block-header">
+                <span class="block-label">Xếp hạng mức độ phù hợp (Top 4)</span>
+                <span class="prob-kind-tag" id="result-prob-kind">Posterior / Node Freq</span>
+              </div>
+
+              <div class="prob-list" id="result-prob-list">
+                <div class="prob-item">
+                  <div class="prob-row">
+                    <span><strong>N1</strong> &bull; Công nghệ - Kỹ thuật - Phân tích</span>
+                    <strong class="prob-val">96.4%</strong>
+                  </div>
+                  <div class="prob-bar"><div class="prob-fill prob-fill--n1" style="width: 96.4%"></div></div>
+                </div>
+                <div class="prob-item">
+                  <div class="prob-row">
+                    <span><strong>N2</strong> &bull; Kinh doanh - Tài chính - Quản lý</span>
+                    <strong class="prob-val">2.1%</strong>
+                  </div>
+                  <div class="prob-bar"><div class="prob-fill prob-fill--n2" style="width: 2.1%"></div></div>
+                </div>
+                <div class="prob-item">
+                  <div class="prob-row">
+                    <span><strong>N3</strong> &bull; Sáng tạo - Truyền thông - Thiết kế</span>
+                    <strong class="prob-val">0.9%</strong>
+                  </div>
+                  <div class="prob-bar"><div class="prob-fill prob-fill--n3" style="width: 0.9%"></div></div>
+                </div>
+                <div class="prob-item">
+                  <div class="prob-row">
+                    <span><strong>N4</strong> &bull; Giáo dục – Xã hội – Hỗ trợ con người</span>
+                    <strong class="prob-val">0.6%</strong>
+                  </div>
+                  <div class="prob-bar"><div class="prob-fill prob-fill--n4" style="width: 0.6%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </form>
+    </section>
+
+    <!-- ============================================================
+         TAB 2: DỰ ĐOÁN DANH SÁCH BẰNG FILE CSV
+         ============================================================ -->
+    <section
+      id="panel-batch"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-btn-batch"
+      hidden
+    >
+      <div class="panel-intro">
+        <div>
+          <h2>Dự đoán Nhóm nghề Hàng loạt bằng File CSV</h2>
+          <p>Tải lên tệp CSV chứa danh sách khảo sát (mã hóa <code>UTF-8</code> hoặc <code>UTF-8 BOM</code>, gồm đủ 16 cột đặc trưng theo <code>schema.py</code>).</p>
+        </div>
+      </div>
+
+      <div class="batch-grid">
+        <!-- Khu vực tải file CSV -->
+        <div class="card batch-upload-card">
+          <h3>1. Chọn tệp CSV &amp; Cấu hình</h3>
+          <form id="batch-form" novalidate>
+            <label for="csv-file-input" class="dropzone" id="csv-dropzone">
+              <input type="file" id="csv-file-input" name="file" accept=".csv,text/csv" required>
+              <div class="dropzone-icon" aria-hidden="true">CSV</div>
+              <p class="dropzone-title">Kéo thả tệp CSV vào đây hoặc <span>nhấn để chọn tệp</span></p>
+              <p class="dropzone-hint" id="selected-file-name">Hỗ trợ UTF-8 / UTF-8 BOM &bull; Kiểm tra trùng cột &amp; tự động điền khuyết theo tập Train</p>
+            </label>
+
+            <div class="batch-controls">
+              <div class="field-group">
+                <label for="batch-model-select" class="field-label">Thuật toán phân loại</label>
+                <div class="select-wrapper">
+                  <select id="batch-model-select" name="model" class="custom-select">
+                    <option value="id3" selected>Cây quyết định ID3 (Decision Tree)</option>
+                    <option value="naive_bayes">Categorical Naive Bayes</option>
+                    <option value="both">Chạy song song cả 2 mô hình</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="batch-actions">
+                <button type="button" id="btn-download-sample-csv" class="btn btn-secondary">Tải CSV mẫu</button>
+                <button type="submit" id="btn-run-batch" class="btn btn-primary">Chạy Dự đoán Danh sách</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Thống kê nhanh kết quả Batch -->
+        <div class="card batch-summary-card">
+          <div class="section-header">
+            <div>
+              <h3>2. Thống kê Phân bố Kết quả Dự đoán</h3>
+              <p>Tổng hợp số lượng hồ sơ theo từng nhóm nghề <code>N1</code>–<code>N4</code>.</p>
+            </div>
+            <button type="button" id="btn-export-batch-csv" class="btn btn-chip">Xuất kết quả (.CSV)</button>
+          </div>
+
+          <div class="kpi-grid kpi-grid--4" id="batch-kpi-grid">
+            <div class="kpi-box kpi-box--n1">
+              <span class="kpi-code">N1 &bull; Công nghệ</span>
+              <strong class="kpi-num" id="batch-count-n1">10</strong>
+              <small class="kpi-pct">26.3% tổng hồ sơ</small>
+            </div>
+            <div class="kpi-box kpi-box--n2">
+              <span class="kpi-code">N2 &bull; Kinh doanh</span>
+              <strong class="kpi-num" id="batch-count-n2">10</strong>
+              <small class="kpi-pct">26.3% tổng hồ sơ</small>
+            </div>
+            <div class="kpi-box kpi-box--n3">
+              <span class="kpi-code">N3 &bull; Sáng tạo</span>
+              <strong class="kpi-num" id="batch-count-n3">8</strong>
+              <small class="kpi-pct">21.1% tổng hồ sơ</small>
+            </div>
+            <div class="kpi-box kpi-box--n4">
+              <span class="kpi-code">N4 &bull; Xã hội</span>
+              <strong class="kpi-num" id="batch-count-n4">10</strong>
+              <small class="kpi-pct">26.3% tổng hồ sơ</small>
+            </div>
+          </div>
+
+          <!-- Bảng kết quả từng bản ghi -->
+          <div class="table-responsive">
+            <table class="data-table" id="batch-result-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Đối tượng công việc</th>
+                  <th>Môi trường</th>
+                  <th>Dự đoán ID3</th>
+                  <th>Dự đoán Naive Bayes</th>
+                  <th>Tên nhóm nghề</th>
+                  <th>Độ tin cậy</th>
+                </tr>
+              </thead>
+              <tbody id="batch-result-tbody">
+                <tr>
+                  <td>1</td>
+                  <td>Phần mềm</td>
+                  <td>Phân tích chuyên sâu</td>
+                  <td><span class="group-pill group-pill--n1">N1</span></td>
+                  <td><span class="group-pill group-pill--n1">N1</span></td>
+                  <td>Công nghệ - Kỹ thuật - Phân tích</td>
+                  <td><strong>98.2%</strong></td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>Tài chính - số liệu</td>
+                  <td>Cạnh tranh - mục tiêu</td>
+                  <td><span class="group-pill group-pill--n2">N2</span></td>
+                  <td><span class="group-pill group-pill--n2">N2</span></td>
+                  <td>Kinh doanh - Tài chính - Quản lý</td>
+                  <td><strong>94.5%</strong></td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td>Sản phẩm số - Giao diện</td>
+                  <td>Linh hoạt - sáng tạo</td>
+                  <td><span class="group-pill group-pill--n3">N3</span></td>
+                  <td><span class="group-pill group-pill--n3">N3</span></td>
+                  <td>Sáng tạo - Truyền thông - Thiết kế</td>
+                  <td><strong>96.8%</strong></td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td>Học sinh - sinh viên</td>
+                  <td>Tương tác - hợp tác</td>
+                  <td><span class="group-pill group-pill--n4">N4</span></td>
+                  <td><span class="group-pill group-pill--n4">N4</span></td>
+                  <td>Giáo dục – Xã hội – Hỗ trợ con người</td>
+                  <td><strong>97.1%</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 3: BẢNG ĐIỀU KHIỂN XEM BÁO CÁO SỐ LIỆU
+         ============================================================ -->
+    <section
+      id="panel-dashboard"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-btn-dashboard"
+      hidden
+    >
+      <div class="panel-intro">
+        <div>
+          <h2>Bảng Điều khiển Đánh giá &amp; So sánh Mô hình Học máy</h2>
+          <p>Tổng hợp số liệu thực nghiệm trên tập kiểm thử từ <code>reports/metrics/</code> và biểu đồ đánh giá trong <code>reports/figures/</code>.</p>
+        </div>
+        <div class="quick-actions">
+          <span class="meta-pill">Chia tập: StratifiedKFold (60% / 20% / 20%)</span>
+          <span class="meta-pill">Rời rạc hóa: low (&le;2) &bull; medium (=3) &bull; high (&ge;4)</span>
+        </div>
+      </div>
+
+      <!-- Hàng thẻ KPI tổng quan -->
+      <div class="kpi-grid kpi-grid--4 dashboard-kpis">
+        <div class="card kpi-stat-card">
+          <span class="kpi-label">Accuracy (Cây quyết định ID3)</span>
+          <strong class="kpi-big kpi-big--id3" id="metric-id3-acc">100.0%</strong>
+          <span class="kpi-foot">Macro F1: <strong>1.0000</strong> &bull; Đa nhánh</span>
+        </div>
+        <div class="card kpi-stat-card">
+          <span class="kpi-label">Accuracy (Categorical Naive Bayes)</span>
+          <strong class="kpi-big kpi-big--nb" id="metric-nb-acc">94.74%</strong>
+          <span class="kpi-foot">Macro F1: <strong>0.9495</strong> &bull; Laplace &alpha;=1.0</span>
+        </div>
+        <div class="card kpi-stat-card">
+          <span class="kpi-label">Baseline (ZeroR Majority)</span>
+          <strong class="kpi-big kpi-big--base" id="metric-base-acc">26.32%</strong>
+          <span class="kpi-foot">Macro F1: <strong>0.1042</strong> &bull; Mốc tham chiếu</span>
+        </div>
+        <div class="card kpi-stat-card">
+          <span class="kpi-label">Quy mô Tập dữ liệu Khảo sát</span>
+          <strong class="kpi-big">4.000</strong>
+          <span class="kpi-foot">Train: 2.400 &bull; Val: 800 &bull; Test: 800</span>
+        </div>
+      </div>
+
+      <!-- Bảng so sánh 3 mô hình -->
+      <div class="card dashboard-section">
+        <div class="section-header">
+          <div>
+            <span class="section-tag">Bảng tổng hợp chỉ số (reports/metrics/comparison.csv)</span>
+            <h3>So sánh Hiệu năng Toàn cục giữa các Mô hình</h3>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="model-comparison-table">
+            <thead>
+              <tr>
+                <th>Mô hình phân loại</th>
+                <th>Accuracy</th>
+                <th>Macro Precision</th>
+                <th>Macro Recall</th>
+                <th>Macro F1-Score</th>
+                <th>Weighted F1-Score</th>
+                <th>Đánh giá</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Cây quyết định ID3 (Multiway Split)</strong></td>
+                <td><strong>1.0000 (100%)</strong></td>
+                <td>1.0000</td>
+                <td>1.0000</td>
+                <td><strong>1.0000</strong></td>
+                <td>1.0000</td>
+                <td><span class="status-badge status-badge--best">Tốt nhất</span></td>
+              </tr>
+              <tr>
+                <td><strong>Categorical Naive Bayes (Laplace &alpha;=1.0)</strong></td>
+                <td><strong>0.9474 (94.74%)</strong></td>
+                <td>0.9583</td>
+                <td>0.9500</td>
+                <td><strong>0.9495</strong></td>
+                <td>0.9468</td>
+                <td><span class="status-badge status-badge--good">Độ ổn định cao</span></td>
+              </tr>
+              <tr>
+                <td>Baseline (ZeroR — Majority Class)</td>
+                <td>0.2632 (26.32%)</td>
+                <td>0.0658</td>
+                <td>0.2500</td>
+                <td>0.1042</td>
+                <td>0.1096</td>
+                <td><span class="status-badge status-badge--muted">Chuẩn cơ sở</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Chi tiết theo từng lớp N1-N4 của 2 mô hình -->
+      <div class="dashboard-two-col">
+        <div class="card dashboard-section">
+          <div class="section-header">
+            <div>
+              <span class="section-tag">reports/metrics/id3_test.json</span>
+              <h3>Chi tiết theo Nhóm nghề — Cây quyết định ID3</h3>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã nhóm</th>
+                  <th>Tên nhóm nghề</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="group-pill group-pill--n1">N1</span></td>
+                  <td>Công nghệ - Kỹ thuật - Phân tích</td>
+                  <td>1.0000</td>
+                  <td>1.0000</td>
+                  <td><strong>1.0000</strong></td>
+                </tr>
+                <tr>
+                  <td><span class="group-pill group-pill--n2">N2</span></td>
+                  <td>Kinh doanh - Tài chính - Quản lý</td>
+                  <td>1.0000</td>
+                  <td>1.0000</td>
+                  <td><strong>1.0000</strong></td>
+                </tr>
+                <tr>
+                  <td><span class="group-pill group-pill--n3">N3</span></td>
+                  <td>Sáng tạo - Truyền thông - Thiết kế</td>
+                  <td>1.0000</td>
+                  <td>1.0000</td>
+                  <td><strong>1.0000</strong></td>
+                </tr>
+                <tr>
+                  <td><span class="group-pill group-pill--n4">N4</span></td>
+                  <td>Giáo dục – Xã hội – Hỗ trợ con người</td>
+                  <td>1.0000</td>
+                  <td>1.0000</td>
+                  <td><strong>1.0000</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card dashboard-section">
+          <div class="section-header">
+            <div>
+              <span class="section-tag">reports/metrics/naive_bayes_test.json</span>
+              <h3>Chi tiết theo Nhóm nghề — Categorical Naive Bayes</h3>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã nhóm</th>
+                  <th>Tên nhóm nghề</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="group-pill group-pill--n1">N1</span></td>
+                  <td>Công nghệ - Kỹ thuật - Phân tích</td>
+                  <td>0.8333</td>
+                  <td>1.0000</td>
+                  <td><strong>0.9091</strong></td>
+                </tr>
+                <tr>
+                  <td><span class="group-pill group-pill--n2">N2</span></td>
+                  <td>Kinh doanh - Tài chính - Quản lý</td>
+                  <td>1.0000</td>
+                  <td>0.8000</td>
+                  <td><strong>0.8889</strong></td>
+                </tr>
+                <tr>
+                  <td><span class="group-pill group-pill--n3">N3</span></td>
+                  <td>Sáng tạo - Truyền thông - Thiết kế</td>
+                  <td>1.0000</td>
+                  <td>1.0000</td>
+                  <td><strong>1.0000</strong></td>
+                </tr>
+                <tr>
+                  <td><span class="group-pill group-pill--n4">N4</span></td>
+                  <td>Giáo dục – Xã hội – Hỗ trợ con người</td>
+                  <td>1.0000</td>
+                  <td>1.0000</td>
+                  <td><strong>1.0000</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Biểu đồ trực quan từ reports/figures/ -->
+      <div class="card dashboard-section">
+        <div class="section-header">
+          <div>
+            <span class="section-tag">Trực quan hóa kết quả thực nghiệm (reports/figures/)</span>
+            <h3>Biểu đồ Ma trận Nhầm lẫn (Confusion Matrix) &amp; So sánh Mô hình</h3>
+          </div>
+        </div>
+
+        <div class="figure-grid">
+          <figure class="figure-card">
+            <img src="../../reports/figures/id3_confusion_matrix.png" onerror="this.onerror=null;this.src='/reports/figures/id3_confusion_matrix.png';" alt="Ma trận nhầm lẫn của mô hình ID3">
+            <figcaption><strong>Hình 1:</strong> Ma trận nhầm lẫn (Confusion Matrix) — Cây quyết định ID3</figcaption>
+          </figure>
+          <figure class="figure-card">
+            <img src="../../reports/figures/nb_confusion_matrix.png" onerror="this.onerror=null;this.src='/reports/figures/nb_confusion_matrix.png';" alt="Ma trận nhầm lẫn của mô hình Naive Bayes">
+            <figcaption><strong>Hình 2:</strong> Ma trận nhầm lẫn (Confusion Matrix) — Categorical Naive Bayes</figcaption>
+          </figure>
+          <figure class="figure-card figure-card--wide">
+            <img src="../../reports/figures/model_comparison.png" onerror="this.onerror=null;this.src='/reports/figures/model_comparison.png';" alt="Biểu đồ so sánh các chỉ số giữa ID3, Naive Bayes và Baseline">
+            <figcaption><strong>Hình 3:</strong> So sánh Accuracy và Macro F1-Score giữa ID3, Naive Bayes và Baseline (ZeroR)</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <p>Đồ án Trí tuệ Nhân tạo &bull; Phân loại Nhóm nghề bằng <strong>ID3 Decision Tree</strong> &amp; <strong>Categorical Naive Bayes</strong></p>
+      <p>Bộ dữ liệu: <code>data/raw/survey.csv</code> (16 đặc trưng đầu vào &bull; 4 nhóm nghề N1–N4)</p>
+    </div>
+  </footer>
+
+  <!-- Script chuyển tab và điền mẫu cơ bản (tương thích với main.js khi tích hợp API) -->
+  <script src="../static/js/main.js" defer></script>
+  <script src="/static/js/main.js" defer></script>
+  <script>
+    (function () {
+      var tabButtons = document.querySelectorAll('.tab-btn[data-tab-target]');
+      var panels = document.querySelectorAll('.tab-panel');
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-tab-target');
+          tabButtons.forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          panels.forEach(function (panel) {
+            var show = panel.id === targetId;
+            panel.classList.toggle('active', show);
+            if (show) {
+              panel.removeAttribute('hidden');
+            } else {
+              panel.setAttribute('hidden', '');
+            }
+          });
+        });
+      });
+
+      var presets = {
+        N1: {
+          scores: [5, 5, 5, 3, 3, 3, 4, 2, 4, 5, 2, 2, 2, 3],
+          work: 'Phần mềm',
+          env: 'Phân tích chuyên sâu',
+          code: 'N1',
+          name: 'Công nghệ - Kỹ thuật - Phân tích',
+          careers: ['Lập trình viên', 'Chuyên viên phân tích dữ liệu', 'Kiểm thử phần mềm', 'Kỹ sư tự động hóa'],
+          rule: 'NẾU [Đối tượng công việc = Phần mềm] VÀ [Công nghệ = high] VÀ [RIASEC_I_Nghien_cuu = high] THÌ [Nhóm nghề = N1]'
+        },
+        N2: {
+          scores: [4, 5, 3, 3, 4, 5, 5, 3, 2, 4, 2, 3, 5, 5],
+          work: 'Tài chính - số liệu',
+          env: 'Cạnh tranh - mục tiêu',
+          code: 'N2',
+          name: 'Kinh doanh - Tài chính - Quản lý',
+          careers: ['Chuyên viên kinh doanh', 'Chuyên viên phân tích tài chính', 'Kế toán viên', 'Chuyên viên logistics'],
+          rule: 'NẾU [Đối tượng công việc = Tài chính - số liệu] VÀ [RIASEC_E_Thuyet_phuc = high] VÀ [Tổ chức = high] THÌ [Nhóm nghề = N2]'
+        },
+        N3: {
+          scores: [3, 2, 4, 5, 4, 3, 3, 4, 2, 3, 5, 3, 4, 2],
+          work: 'Sản phẩm số - Giao diện',
+          env: 'Linh hoạt - sáng tạo',
+          code: 'N3',
+          name: 'Sáng tạo - Truyền thông - Thiết kế',
+          careers: ['Thiết kế UI/UX', 'Sáng tạo nội dung', 'Digital Marketing', 'Thiết kế đồ họa'],
+          rule: 'NẾU [Đối tượng công việc = Sản phẩm số - Giao diện] VÀ [Sáng tạo = high] VÀ [RIASEC_A_Nghe_thuat = high] THÌ [Nhóm nghề = N3]'
+        },
+        N4: {
+          scores: [3, 2, 2, 3, 5, 4, 4, 5, 2, 3, 3, 5, 3, 3],
+          work: 'Học sinh - sinh viên',
+          env: 'Tương tác - hợp tác',
+          code: 'N4',
+          name: 'Giáo dục – Xã hội – Hỗ trợ con người',
+          careers: ['Sư phạm', 'Tâm lý học', 'Công tác xã hội', 'Quản trị nhân lực', 'Điều dưỡng'],
+          rule: 'NẾU [Đối tượng công việc = Học sinh - sinh viên] VÀ [Đồng cảm = high] VÀ [RIASEC_S_Xa_hoi = high] THÌ [Nhóm nghề = N4]'
+        }
+      };
+
+      var numericNames = [
+        'Khả năng tư duy logic',
+        'Năng lực tính toán và phân tích số liệu',
+        'Công nghệ',
+        'Sáng tạo',
+        'Giao tiếp',
+        'Tổ chức',
+        'Cẩn thận',
+        'Đồng cảm',
+        'RIASEC_R_Thuc_hanh',
+        'RIASEC_I_Nghien_cuu',
+        'RIASEC_A_Nghe_thuat',
+        'RIASEC_S_Xa_hoi',
+        'RIASEC_E_Thuyet_phuc',
+        'RIASEC_C_Quy_cu'
+      ];
+
+      document.querySelectorAll('[data-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var p = presets[btn.getAttribute('data-preset')];
+          if (!p) return;
+          numericNames.forEach(function (col, idx) {
+            var radio = document.querySelector('input[name="' + col + '"][value="' + p.scores[idx] + '"]');
+            if (radio) radio.checked = true;
+          });
+          var workSel = document.getElementById('select-work-object');
+          var envSel = document.getElementById('select-environment');
+          if (workSel) workSel.value = p.work;
+          if (envSel) envSel.value = p.env;
+
+          document.getElementById('result-group-code').textContent = p.code;
+          document.getElementById('result-group-name').textContent = p.name;
+          var tagsEl = document.getElementById('result-career-tags');
+          if (tagsEl) {
+            tagsEl.innerHTML = p.careers.map(function (c) {
+              return '<span class="career-tag">' + c + '</span>';
+            }).join('');
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

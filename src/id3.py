@@ -241,6 +241,53 @@ class ID3Classifier:
 
         return export_node(self.root)
 
+    @classmethod
+    def from_dict(
+        cls,
+        tree: Mapping[str, object],
+        *,
+        feature_order: Sequence[str] | None = None,
+        min_gain: float = _EPSILON,
+        max_depth: int | None = None,
+        min_samples_split: int = 2,
+    ) -> "ID3Classifier":
+        """Dựng lại bộ phân lớp từ từ điển do ``to_dict`` tạo ra.
+
+        Cấu hình huấn luyện không nằm trong cây nên được truyền riêng (chỉ ảnh
+        hưởng khi ``fit`` lại, không ảnh hưởng dự đoán).
+        """
+        required = {"prediction", "feature", "class_counts", "depth", "children"}
+
+        def import_node(data: Mapping[str, object]) -> Node:
+            missing = required - set(data)
+            if missing:
+                raise ValueError(f"Nút thiếu các khóa: {sorted(missing)}.")
+            children_data = data["children"]
+            if not isinstance(children_data, Mapping):
+                raise ValueError("Khóa 'children' phải là từ điển.")
+            node = Node(
+                prediction=data["prediction"],
+                feature=data["feature"],
+                class_counts=dict(data["class_counts"]),
+                depth=int(data["depth"]),
+            )
+            for value, child in children_data.items():
+                node.children[value] = import_node(child)
+            if node.feature is None and node.children:
+                raise ValueError("Nút lá không được có nhánh con.")
+            if node.feature is not None and not node.children:
+                raise ValueError("Nút phân nhánh phải có ít nhất một nhánh con.")
+            return node
+
+        model = cls(
+            feature_order,
+            min_gain=min_gain,
+            max_depth=max_depth,
+            min_samples_split=min_samples_split,
+        )
+        model.root = import_node(tree)
+        return model
+
     def _build_tree(
         self,
         *,
@@ -267,7 +314,9 @@ class ID3Classifier:
         feature, gain = _select_best_feature_with_gain(
             rows, labels, available_features
         )
-        if gain <= 0 or gain < self.min_gain:
+        # Dùng _EPSILON thay vì 0 để sai số số thực (ví dụ +1e-16) không bị coi là
+        # có gain, kể cả khi người dùng đặt min_gain=0.
+        if gain <= _EPSILON or gain < self.min_gain:
             return node
 
         node.feature = feature
@@ -293,18 +342,18 @@ class ID3Classifier:
 
 
 def _majority_label(labels: Sequence[Label]) -> Label:
-    """Chọn nhãn nhiều nhất; nếu hòa, giữ nhãn xuất hiện sớm hơn."""
+    """Chọn nhãn nhiều nhất; nếu hòa, chọn nhãn đứng đầu theo thứ tự chữ cái.
+
+    Quy tắc phá hòa này không phụ thuộc thứ tự dòng dữ liệu và nhất quán với
+    ``CategoricalNaiveBayes`` (N1 < N2 < N3 < N4).
+    """
     if not labels:
         raise ValueError("Không thể chọn nhãn đa số từ tập rỗng.")
 
     counts = Counter(labels)
-    best_label = labels[0]
-    best_count = counts[best_label]
-    for label in labels[1:]:
-        if counts[label] > best_count:
-            best_label = label
-            best_count = counts[label]
-    return best_label
+    top_count = max(counts.values())
+    tied_labels = [label for label, count in counts.items() if count == top_count]
+    return min(tied_labels, key=str)
 
 
 def _validate_rows_and_labels(
