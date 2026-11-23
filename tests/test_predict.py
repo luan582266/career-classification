@@ -14,6 +14,7 @@ from src.predict import PredictionPipeline, explain_id3, explain_naive_bayes, lo
 from src.preprocess import SurveyPreprocessor
 
 
+# Fixture tạo bộ dữ liệu nhỏ 6 mẫu, fit sẵn SurveyPreprocessor và trả về dữ liệu để huấn luyện mô hình test.
 @pytest.fixture
 def training_data():
     records = []
@@ -32,6 +33,7 @@ def training_data():
     return frame, preprocessor, rows, labels
 
 
+# Kiểm tra suy luận hồ sơ thô (gồm ô thiếu và danh mục mới), xếp hạng Top-K và lưu/nạp artifact qua load_pipeline.
 @pytest.mark.parametrize("model_type", [ID3Classifier, CategoricalNaiveBayes])
 def test_raw_profile_prediction_and_artifact_round_trip(training_data, tmp_path, model_type):
     frame, preprocessor, rows, labels = training_data
@@ -63,6 +65,7 @@ def test_raw_profile_prediction_and_artifact_round_trip(training_data, tmp_path,
     assert loaded.predict(profile, top_k=2) == result
 
 
+# Kiểm tra hàm explain_id3 sinh đúng luật "NẾU ... THÌ ..." và ghi nhận fallback khi gặp nhánh lạ hoặc thiếu đặc trưng.
 def test_id3_path_and_local_fallback():
     rows = [
         {"a": 0, "b": 0},
@@ -94,6 +97,7 @@ def test_id3_path_and_local_fallback():
         assert "nhãn đa số" in fallback["rule"]
 
 
+# Kiểm tra khi cây chỉ có 1 nút lá gốc thì explain_id3 không tự bịa thêm điều kiện "NẾU".
 def test_id3_leaf_explanation_has_no_invented_condition():
     model = ID3Classifier(["a"]).fit([{"a": 1}], ["N1"])
     result = explain_id3(model, {})
@@ -102,6 +106,7 @@ def test_id3_leaf_explanation_has_no_invented_condition():
     assert "NẾU" not in result["rule"]
 
 
+# Kiểm tra explain_naive_bayes tính đúng log-odds so với lớp á quân và chỉ đưa đặc trưng dương vào top_features.
 def test_nb_log_odds_are_against_runner_up_and_only_positive_supports():
     rows = [
         {"a": 1, "b": 1, "c": 1, "d": 1},
@@ -125,6 +130,7 @@ def test_nb_log_odds_are_against_runner_up_and_only_positive_supports():
     assert result["log_odds"] == pytest.approx(log(16))
 
 
+# Kiểm tra explain_naive_bayes xử lý an toàn giá trị chưa gặp và trường hợp mô hình chỉ học 1 lớp duy nhất.
 def test_nb_unknown_values_and_single_class():
     model = CategoricalNaiveBayes(["a"]).fit([{"a": 0}, {"a": 1}], ["N1", "N2"])
     result = explain_naive_bayes(model, {"a": 99})
@@ -137,6 +143,7 @@ def test_nb_unknown_values_and_single_class():
     assert result["top_features"] == []
 
 
+# Kiểm tra tham số top_k không hợp lệ (<= 0, bool, float) phải báo lỗi ValueError.
 @pytest.mark.parametrize("top_k", [0, -1, True, 1.5])
 def test_invalid_top_k(training_data, top_k):
     frame, preprocessor, rows, labels = training_data
@@ -145,6 +152,7 @@ def test_invalid_top_k(training_data, top_k):
         pipeline.predict(frame.iloc[0].to_dict(), top_k=top_k)
 
 
+# Kiểm tra bắt lỗi hồ sơ rỗng/sai thang điểm và lỗi truyền mô hình hoặc preprocessor chưa fit vào pipeline.
 def test_profile_validation_and_unfitted_models(training_data):
     frame, preprocessor, rows, labels = training_data
     with pytest.raises(RuntimeError):
@@ -164,6 +172,7 @@ def test_profile_validation_and_unfitted_models(training_data):
         PredictionPipeline(ID3Classifier().fit(rows, labels), SurveyPreprocessor())
 
 
+# Kiểm tra load_pipeline báo lỗi ValueError khi sai tên mô hình và FileNotFoundError khi thiếu tệp artifact.
 def test_loading_errors(tmp_path):
     with pytest.raises(ValueError):
         load_pipeline("invalid")

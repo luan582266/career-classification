@@ -52,6 +52,7 @@ assert abs(config.TRAIN_RATIO - (N_SPLITS - 2) / N_SPLITS) < 1e-9, (
 )
 
 
+# Rời rạc hóa 1 điểm Likert 1-5 thành 3 mức rời rạc: low (<=2), medium (=3), high (>=4).
 def discretize_score(value: float | int) -> str:
     """Rời rạc hóa một điểm số thành ``low`` (<=2), ``medium`` (=3), ``high`` (>=4)."""
     if pd.isna(value):
@@ -67,6 +68,7 @@ def discretize_score(value: float | int) -> str:
 # ----------------------------------------------------------------------
 # Kiểm tra dữ liệu thô
 # ----------------------------------------------------------------------
+# Kiểm tra miền giá trị các cột điểm số: chỉ chấp nhận số nguyên 1-5 hoặc ô trống (NaN).
 def _validate_numeric_domain(df: pd.DataFrame, columns: Sequence[str]) -> None:
     """Các ô có giá trị phải là số nguyên 1-5; ô trống (NaN) được phép (sẽ được điền)."""
     for col in columns:
@@ -92,6 +94,7 @@ def _validate_numeric_domain(df: pd.DataFrame, columns: Sequence[str]) -> None:
             )
 
 
+# Xác thực dữ liệu khảo sát thô trước bước điền thiếu (cho phép ô trống ở 16 đặc trưng nhưng chặn mọi giá trị sai).
 def validate_raw_survey(
     df: pd.DataFrame,
     *,
@@ -139,6 +142,7 @@ def validate_raw_survey(
 # ----------------------------------------------------------------------
 # Chia tập phân tầng bằng sklearn StratifiedKFold
 # ----------------------------------------------------------------------
+# Chia DataFrame thành 3 tập Train (60%), Validation (20%) và Test (20%) bằng StratifiedKFold giữ cân bằng lớp N1-N4.
 def stratified_train_val_test_split(
     df: pd.DataFrame,
     *,
@@ -209,6 +213,7 @@ class SurveyPreprocessor:
     một cách xử lý khi dự đoán dữ liệu mới.
     """
 
+    # Khởi tạo bộ tiền xử lý với danh sách 14 cột điểm số và 2 cột danh mục cần biến đổi.
     def __init__(
         self,
         numeric_features: Sequence[str] = schema.NUMERIC_FEATURES,
@@ -222,17 +227,20 @@ class SurveyPreprocessor:
         self.category_mappings_: dict[str, dict[str, int]] = {}
         self.inverse_category_mappings_: dict[str, dict[int, str]] = {}
 
+    # Kiểm tra bộ tiền xử lý đã học thống kê (fit) từ tập Train hay chưa.
     @property
     def is_fitted(self) -> bool:
         """Trả về ``True`` nếu preprocessor đã được gọi ``fit``."""
         return bool(self.numeric_medians_) or bool(self.categorical_modes_)
 
+    # Kiểm tra DataFrame có đầy đủ các cột đặc trưng số và danh mục đã khai báo hay không.
     def _validate_required_columns(self, df: pd.DataFrame) -> None:
         required = [*self.numeric_features, *self.categorical_features]
         missing = [col for col in required if col not in df.columns]
         if missing:
             raise ValueError(f"Dữ liệu thiếu các cột đặc trưng: {missing}")
 
+    # Học trung vị (median nguyên), mode và bảng mã hóa danh mục chỉ từ tập Train để tránh rò rỉ dữ liệu.
     def fit(self, train_df: pd.DataFrame) -> "SurveyPreprocessor":
         """Học median, mode và bảng mã hóa danh mục chỉ từ ``train_df``."""
         if train_df.empty:
@@ -278,6 +286,7 @@ class SurveyPreprocessor:
         self.inverse_category_mappings_ = inverse_mappings
         return self
 
+    # Điền các giá trị bị thiếu bằng median (cho 14 cột điểm) và mode (cho 2 cột danh mục) đã học từ Train.
     def impute_missing(self, df: pd.DataFrame) -> pd.DataFrame:
         """Điền giá trị thiếu bằng median (số) và mode (danh mục) đã học."""
         if not self.is_fitted:
@@ -299,6 +308,7 @@ class SurveyPreprocessor:
 
         return result
 
+    # Chuyển toàn bộ 14 cột điểm số từ số 1-5 sang 3 nhãn rời rạc: low, medium, high.
     def discretize_scores(self, df: pd.DataFrame) -> pd.DataFrame:
         """Rời rạc hóa 14 cột điểm số sang ``low``, ``medium``, ``high``."""
         result = df.copy()
@@ -308,6 +318,7 @@ class SurveyPreprocessor:
             result[col] = result[col].map(discretize_score)
         return result
 
+    # Mã hóa 2 cột danh mục (Đối tượng công việc, Môi trường) từ chuỗi sang số nguyên (giá trị mới -> -1).
     def encode_categoricals(self, df: pd.DataFrame) -> pd.DataFrame:
         """Mã hóa 2 cột danh mục từ chuỗi sang số nguyên theo bảng ánh xạ đã fit."""
         if not self.is_fitted:
@@ -326,6 +337,7 @@ class SurveyPreprocessor:
             )
         return result
 
+    # Chạy nối tiếp cả 3 bước tiền xử lý (điền thiếu -> rời rạc hóa -> mã hóa danh mục) trên dữ liệu mới.
     def transform(self, df: pd.DataFrame) -> pd.DataFrame:
         """Áp dụng đầy đủ: điền giá trị thiếu -> rời rạc hóa -> mã hóa danh mục."""
         if not self.is_fitted:
@@ -334,6 +346,7 @@ class SurveyPreprocessor:
         discretized = self.discretize_scores(imputed)
         return self.encode_categoricals(discretized)
 
+    # Gộp 2 bước fit() rồi transform() trực tiếp trên tập huấn luyện Train.
     def fit_transform(self, train_df: pd.DataFrame) -> pd.DataFrame:
         """Gọi ``fit(train_df)`` rồi ``transform(train_df)``."""
         return self.fit(train_df).transform(train_df)
@@ -341,6 +354,7 @@ class SurveyPreprocessor:
     # ------------------------------------------------------------------
     # Lưu / nạp
     # ------------------------------------------------------------------
+    # Chuyển toàn bộ thông số đã học (median, mode, bảng mã hóa) sang dict thuần để dễ lưu JSON.
     def to_dict(self) -> dict[str, Any]:
         """Biểu diễn trạng thái đã fit dưới dạng dict thuần (có thể ghi JSON)."""
         if not self.is_fitted:
@@ -355,6 +369,7 @@ class SurveyPreprocessor:
             },
         }
 
+    # Khôi phục đối tượng SurveyPreprocessor đã fit từ dict JSON đã lưu trước đó.
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "SurveyPreprocessor":
         """Khôi phục preprocessor đã fit từ dict do ``to_dict`` tạo ra."""
@@ -374,6 +389,7 @@ class SurveyPreprocessor:
         }
         return prep
 
+    # Lưu bộ tiền xử lý đã fit ra file JSON (mặc định models/preprocessor.json) để dùng lại khi dự đoán.
     def save(self, path: str | Path = config.PREPROCESSOR_PATH) -> Path:
         """Lưu preprocessor đã fit ra tệp JSON (UTF-8)."""
         out_path = Path(path)
@@ -384,6 +400,7 @@ class SurveyPreprocessor:
         )
         return out_path
 
+    # Nạp bộ tiền xử lý đã lưu từ file JSON trên đĩa.
     @classmethod
     def load(cls, path: str | Path = config.PREPROCESSOR_PATH) -> "SurveyPreprocessor":
         """Nạp preprocessor đã fit từ tệp JSON do ``save`` tạo ra."""
@@ -396,6 +413,7 @@ class SurveyPreprocessor:
 # ----------------------------------------------------------------------
 # Quy trình đầu-cuối
 # ----------------------------------------------------------------------
+# Chạy toàn bộ quy trình tiền xử lý đầu-cuối: đọc CSV gốc, chia 60/20/20, biến đổi dữ liệu, lưu 3 file CSV sạch và preprocessor.json.
 def run_preprocessing(
     raw_path: str | Path = config.RAW_SURVEY_PATH,
     output_dir: str | Path = config.PROCESSED_DATA_DIR,

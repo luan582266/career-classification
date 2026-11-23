@@ -39,6 +39,7 @@ UNKNOWN_VALUE = "__unknown__"
 _EPSILON = 1e-12
 
 
+# Lấy danh sách thứ tự 16 đặc trưng từ src/schema.py khi người dùng không truyền riêng.
 def _schema_feature_order() -> tuple[str, ...]:
     """Lấy thứ tự 16 đặc trưng từ schema (import muộn để tránh phụ thuộc vòng)."""
     from .schema import FEATURES
@@ -72,6 +73,7 @@ class CategoricalNaiveBayes:
             dự đoán và ánh xạ về ``__unknown__``.
     """
 
+    # Khởi tạo bộ phân lớp Categorical Naive Bayes với danh sách đặc trưng và hệ số làm trơn Laplace alpha (> 0).
     def __init__(
         self,
         feature_order: Sequence[str] | None = None,
@@ -101,6 +103,7 @@ class CategoricalNaiveBayes:
         self.feature_cardinality_: dict[str, int] = {}
         self.feature_known_values_: dict[str, frozenset[FeatureValue]] = {}
 
+    # Kiểm tra mô hình đã được huấn luyện (gọi fit) hay chưa.
     @property
     def is_fitted(self) -> bool:
         """Trả về ``True`` nếu mô hình đã được huấn luyện (đã có ``classes_``)."""
@@ -109,6 +112,7 @@ class CategoricalNaiveBayes:
     # ------------------------------------------------------------------
     # 1. Xác suất tiên nghiệm P(c)
     # ------------------------------------------------------------------
+    # Đếm số lượng mẫu xuất hiện của từng nhóm nghề (N1-N4) trong tập nhãn huấn luyện.
     @staticmethod
     def compute_class_counts(labels: Sequence[Label]) -> dict[Label, int]:
         """Đếm số lượng mẫu của từng nhóm nghề (N1, N2, N3, N4) trong ``labels``."""
@@ -116,6 +120,7 @@ class CategoricalNaiveBayes:
             raise ValueError("Không thể tính tần suất lớp từ tập nhãn rỗng.")
         return dict(Counter(labels))
 
+    # Tính log xác suất tiên nghiệm log P(c) cho từng nhóm nghề dựa trên tỷ lệ xuất hiện.
     @staticmethod
     def compute_log_priors(class_counts: Mapping[Label, int]) -> dict[Label, float]:
         """Tính log xác suất tiên nghiệm ``log P(c)`` cho từng lớp.
@@ -137,6 +142,7 @@ class CategoricalNaiveBayes:
     # ------------------------------------------------------------------
     # 2. Xác suất có điều kiện P(x_j | c) với làm trơn Laplace
     # ------------------------------------------------------------------
+    # Tính xác suất có điều kiện P(x_j = v | c) có áp dụng làm trơn Laplace để tránh xác suất bằng 0.
     @staticmethod
     def compute_conditional_probability(
         value_count: int,
@@ -177,6 +183,7 @@ class CategoricalNaiveBayes:
         denominator = class_total + alpha * cardinality
         return numerator / denominator
 
+    # Tính log xác suất có điều kiện log P(x_j = v | c) để cộng dồn an toàn trong không gian Log.
     @classmethod
     def compute_log_conditional_probability(
         cls,
@@ -201,6 +208,7 @@ class CategoricalNaiveBayes:
     # ------------------------------------------------------------------
     # 3. Chuyển đổi công thức tính điểm phân loại sang không gian Log
     # ------------------------------------------------------------------
+    # Tính tổng điểm log-joint = log P(c) + Σ log P(x_j | c) cho 1 bản ghi với 1 nhóm nghề (tự xử lý giá trị lạ __unknown__).
     def compute_log_joint_score(self, record: Record, label: Label) -> float:
         """Tính điểm log-joint cho một lớp ``label`` ứng với bản ghi ``record``.
 
@@ -246,6 +254,7 @@ class CategoricalNaiveBayes:
     # ------------------------------------------------------------------
     # 4. Huấn luyện: thống kê bảng tần suất 2 chiều cho 16 đặc trưng x N1-N4
     # ------------------------------------------------------------------
+    # Huấn luyện mô hình: tính prior và lập bảng tần suất 2 chiều (lớp x giá trị) cho từng đặc trưng, dự trù thêm 1 slot __unknown__.
     def fit(self, rows: Sequence[Record], labels: Sequence[Label]) -> "CategoricalNaiveBayes":
         """Huấn luyện mô hình từ các bản ghi rời rạc và nhãn nhóm nghề tương ứng.
 
@@ -322,6 +331,7 @@ class CategoricalNaiveBayes:
         return self
 
     # 5. Suy luận: predict_proba() và predict()
+    # Tính xác suất hậu nghiệm P(c | x) chuẩn hóa về tổng bằng 1 cho từng bản ghi bằng kỹ thuật log-sum-exp.
     def predict_proba(self, rows: Iterable[Record]) -> list[dict[Label, float]]:
         """Trả về xác suất hậu nghiệm (đã chuẩn hóa) của từng lớp cho mỗi bản ghi.
 
@@ -345,6 +355,7 @@ class CategoricalNaiveBayes:
             results.append({label: value / total for label, value in exp_scores.items()})
         return results
 
+    # Dự đoán 1 bản ghi: chọn nhóm nghề có điểm log-joint cao nhất (phá hòa theo thứ tự N1 < N2 < N3 < N4).
     def predict_one(self, row: Record) -> Label:
         """Dự đoán nhóm nghề cho một bản ghi: lớp có điểm log-joint cao nhất.
 
@@ -366,6 +377,7 @@ class CategoricalNaiveBayes:
                 best_score = score
         return best_label
 
+    # Dự đoán nhãn nhóm nghề cho một danh sách nhiều bản ghi đầu vào.
     def predict(self, rows: Iterable[Record]) -> list[Label]:
         """Dự đoán nhóm nghề có điểm log-joint cao nhất cho nhiều bản ghi."""
         return [self.predict_one(row) for row in rows]

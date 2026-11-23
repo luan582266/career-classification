@@ -195,6 +195,7 @@ VALID_SPECIFIC_CAREERS: List[str] = [
 # 5. HÀM TIỆN ÍCH TÁCH CỘT & KIỂM TRA SCHEMA
 # ==============================================================================
 
+# Tách bảng dữ liệu khảo sát thành 3 phần: 16 cột đặc trưng X, cột nhãn mục tiêu y và 2 cột tham chiếu.
 def split_features_and_labels(
     df: pd.DataFrame,
 ) -> Tuple[pd.DataFrame, pd.Series, pd.DataFrame]:
@@ -216,6 +217,7 @@ def split_features_and_labels(
     return X, y, ref_df
 
 
+# Kiểm tra toàn bộ DataFrame theo quy chuẩn schema (đủ cột, điểm 1-5, danh mục và nhãn hợp lệ) và trả về danh sách lỗi.
 def validate_dataframe(
     df: pd.DataFrame,
     require_target: bool = True,
@@ -296,6 +298,7 @@ def validate_dataframe(
     return errors
 
 
+# Kiểm tra tính hợp lệ của một bản ghi hồ sơ cá nhân (dict 16 đặc trưng) trước khi đưa vào dự đoán.
 def validate_input_record(record: Mapping[str, Any]) -> List[str]:
     """Kiểm tra một bản ghi đầu vào (dict) gồm 16 đặc trưng trước khi dự đoán."""
     errors: List[str] = []

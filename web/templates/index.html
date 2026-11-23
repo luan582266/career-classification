@@ -924,9 +924,11 @@
   <script src="/static/js/main.js" defer></script>
   <script>
     (function () {
+      // Khởi tạo chức năng chuyển đổi qua lại giữa 3 tab chính (Khảo sát, CSV hàng loạt, Bảng điều khiển).
       var tabButtons = document.querySelectorAll('.tab-btn[data-tab-target]');
       var panels = document.querySelectorAll('.tab-panel');
       tabButtons.forEach(function (btn) {
+        // Xử lý sự kiện click trên từng nút tab: bật tab được chọn và ẩn các panel còn lại.
         btn.addEventListener('click', function () {
           var targetId = btn.getAttribute('data-tab-target');
           tabButtons.forEach(function (b) {
@@ -1002,6 +1004,7 @@
         'RIASEC_C_Quy_cu'
       ];
 
+      // Gắn sự kiện cho 4 nút "Điền nhanh hồ sơ mẫu" (N1-N4) để tự động chọn sẵn 14 nút điểm, 2 dropdown và cập nhật khung kết quả.
       document.querySelectorAll('[data-preset]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var p = presets[btn.getAttribute('data-preset')];

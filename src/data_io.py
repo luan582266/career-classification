@@ -23,6 +23,7 @@ from src.config import RAW_SURVEY_PATH
 ENCODING = "utf-8-sig"
 
 
+# Kiểm tra danh sách tên cột xem có cột nào bị trùng lặp không; nếu có thì báo lỗi ValueError.
 def check_duplicate_columns(columns: Iterable[str]) -> None:
     """Báo ``ValueError`` nếu có tên cột bị trùng.
 
@@ -35,6 +36,7 @@ def check_duplicate_columns(columns: Iterable[str]) -> None:
         raise ValueError(f"Phát hiện tên cột bị trùng: {duplicates}")
 
 
+# Xác thực DataFrame theo schema và trả về bản sao đã ép 14 cột điểm Likert sang kiểu số nguyên int64.
 def validate_data(
     df: pd.DataFrame,
     *,
@@ -71,6 +73,7 @@ def validate_data(
     return result
 
 
+# Đọc tệp CSV an toàn (hỗ trợ UTF-8/UTF-8 BOM), kiểm tra trùng cột ở dòng tiêu đề thô và tùy chọn validate theo schema.
 def read_csv_safe(
     file_path: str | Path = RAW_SURVEY_PATH,
     *,

@@ -25,10 +25,12 @@ from .naive_bayes import UNKNOWN_VALUE, CategoricalNaiveBayes
 from .preprocess import SurveyPreprocessor
 
 
+# Quy đổi mã nhóm nghề (N1-N4) sang tên nhóm nghề đầy đủ bằng tiếng Việt.
 def _group_name(label: Any) -> str:
     return schema.CAREER_GROUP_NAMES.get(label, str(label))
 
 
+# Đi theo nhánh của cây ID3 từ gốc đến nút dừng, ghi lại đường đi và đặc trưng không khớp (nếu có).
 def _trace_id3(model: ID3Classifier, record: Mapping[str, Any]):
     if model.root is None:
         raise RuntimeError("Mô hình ID3 chưa được huấn luyện.")
@@ -46,6 +48,7 @@ def _trace_id3(model: ID3Classifier, record: Mapping[str, Any]):
     return node, path, unmatched_feature
 
 
+# Tạo lời giải thích dạng luật "NẾU ... THÌ ..." cho kết quả dự đoán của mô hình cây quyết định ID3.
 def explain_id3(model: ID3Classifier, record: Mapping[str, Any]) -> dict[str, Any]:
     """Truy vết trên bản ghi đã tiền xử lý, dùng cùng fallback với predict_one.
 
@@ -78,6 +81,7 @@ def explain_id3(model: ID3Classifier, record: Mapping[str, Any]) -> dict[str, An
     }
 
 
+# Giải thích quyết định của Naive Bayes bằng đóng góp log-odds của từng đặc trưng so với nhóm nghề đứng thứ hai.
 def explain_naive_bayes(
     model: CategoricalNaiveBayes, record: Mapping[str, Any]
 ) -> dict[str, Any]:
@@ -152,6 +156,7 @@ class PredictionPipeline:
     xử lý điền theo thống kê huấn luyện. Danh mục mới được mã hóa thành -1.
     """
 
+    # Khởi tạo pipeline dự đoán bằng cách ghép cặp mô hình đã huấn luyện với bộ tiền xử lý đã fit.
     def __init__(
         self,
         model: ID3Classifier | CategoricalNaiveBayes,
@@ -173,6 +178,7 @@ class PredictionPipeline:
         self.model = model
         self.preprocessor = preprocessor
 
+    # Tiền xử lý hồ sơ thô, dự đoán nhóm nghề, xếp hạng Top-K nhóm phù hợp nhất kèm lời giải thích chi tiết.
     def predict(self, profile: Mapping[str, Any], *, top_k: int = 3) -> dict[str, Any]:
         """Trả prediction, top_groups, explanation và bản ghi đã xử lý.
 
@@ -225,6 +231,7 @@ class PredictionPipeline:
         }
 
 
+# Nạp mô hình đã lưu (.joblib) cùng bộ tiền xử lý (.json) từ đĩa và đóng gói thành PredictionPipeline sẵn sàng chạy.
 def load_pipeline(
     model_name: str = "id3",
     *,

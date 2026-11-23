@@ -78,6 +78,7 @@ class ZeroRClassifier:
     Đây là mốc chuẩn (baseline) tối thiểu mà mọi mô hình học máy cần vượt qua.
     """
 
+    # Khởi tạo mô hình cơ sở ZeroR với danh sách các lớp mục tiêu (mặc định N1-N4).
     def __init__(self, target_classes: Sequence[str] | None = None) -> None:
         self.target_classes: tuple[str, ...] = (
             tuple(target_classes) if target_classes is not None else tuple(TARGET_CLASSES)
@@ -86,11 +87,13 @@ class ZeroRClassifier:
         self.classes_: tuple[str, ...] = ()
         self.class_counts_: dict[str, int] = {}
 
+    # Kiểm tra mô hình ZeroR đã học nhãn đa số hay chưa.
     @property
     def is_fitted(self) -> bool:
         """Kiểm tra mô hình đã được huấn luyện hay chưa."""
         return self.majority_label_ is not None
 
+    # Huấn luyện ZeroR bằng cách tìm nhãn xuất hiện nhiều nhất trong tập huấn luyện.
     def fit(
         self,
         rows: Sequence[Mapping[str, Any]] | None,
@@ -118,12 +121,14 @@ class ZeroRClassifier:
         self.majority_label_ = max(self.classes_, key=lambda c: counts[c])
         return self
 
+    # Dự đoán cho 1 bản ghi (luôn trả về nhãn chiếm đa số đã học).
     def predict_one(self, row: Mapping[str, Any] | None = None) -> str:
         """Dự đoán nhãn cho một mẫu (luôn trả về nhãn đa số đã học)."""
         if not self.is_fitted or self.majority_label_ is None:
             raise RuntimeError("Mô hình ZeroR chưa được huấn luyện. Hãy gọi fit() trước.")
         return self.majority_label_
 
+    # Dự đoán cho nhiều bản ghi (mọi bản ghi đều nhận nhãn đa số đã học).
     def predict(self, rows: Iterable[Mapping[str, Any]]) -> list[str]:
         """Dự đoán nhãn cho danh sách bản ghi."""
         if not self.is_fitted or self.majority_label_ is None:
@@ -135,6 +140,7 @@ class ZeroRClassifier:
 # 2. CÁC HÀM TÍNH TOÁN CHỈ SỐ ĐÁNH GIÁ (EVALUATION METRICS)
 # ==============================================================================
 
+# Tính ma trận nhầm lẫn (Confusion Matrix) kích thước KxK giữa nhãn thực tế và nhãn dự đoán.
 def confusion_matrix(
     y_true: Sequence[str],
     y_pred: Sequence[str],
@@ -172,6 +178,7 @@ def confusion_matrix(
     return cm
 
 
+# Tính độ chính xác tổng thể (Accuracy = số mẫu dự đoán đúng / tổng số mẫu).
 def accuracy_score(y_true: Sequence[str], y_pred: Sequence[str]) -> float:
     """Tính độ chính xác tổng thể (Accuracy): tỷ lệ mẫu dự đoán đúng trên tổng số mẫu."""
     if len(y_true) != len(y_pred):
@@ -183,6 +190,7 @@ def accuracy_score(y_true: Sequence[str], y_pred: Sequence[str]) -> float:
     return float(correct / len(y_true))
 
 
+# Tính các chỉ số Precision, Recall, F1-Score và số lượng mẫu (Support) chi tiết cho từng nhóm nghề.
 def precision_recall_fscore_support(
     y_true: Sequence[str],
     y_pred: Sequence[str],
@@ -231,6 +239,7 @@ def precision_recall_fscore_support(
     return results
 
 
+# Tính Macro Precision (trung bình cộng Precision trên tất cả các lớp).
 def macro_precision_score(
     y_true: Sequence[str],
     y_pred: Sequence[str],
@@ -244,6 +253,7 @@ def macro_precision_score(
     return float(np.mean([metrics["precision"] for metrics in per_class.values()]))
 
 
+# Tính Macro Recall (trung bình cộng Recall trên tất cả các lớp).
 def macro_recall_score(
     y_true: Sequence[str],
     y_pred: Sequence[str],
@@ -257,6 +267,7 @@ def macro_recall_score(
     return float(np.mean([metrics["recall"] for metrics in per_class.values()]))
 
 
+# Tính Macro F1-Score (trung bình cộng F1-Score trên tất cả các lớp).
 def macro_f1_score(
     y_true: Sequence[str],
     y_pred: Sequence[str],
@@ -270,6 +281,7 @@ def macro_f1_score(
     return float(np.mean([metrics["f1"] for metrics in per_class.values()]))
 
 
+# Tính Weighted F1-Score (trung bình F1 có trọng số theo số lượng mẫu thực tế của từng lớp).
 def weighted_f1_score(
     y_true: Sequence[str],
     y_pred: Sequence[str],
@@ -300,10 +312,12 @@ class EvaluationMetrics:
     confusion_matrix: list[list[int]]
     labels: list[str]
 
+    # Chuyển đối tượng EvaluationMetrics sang dict để ghi ra tệp JSON.
     def to_dict(self) -> dict[str, Any]:
         """Chuyển đổi thành từ điển có thể tuần tự hóa JSON."""
         return asdict(self)
 
+    # Tạo một dòng tóm tắt các chỉ số chính (đã làm tròn 4 chữ số) cho bảng so sánh mô hình.
     def summary_row(self) -> dict[str, Any]:
         """Tạo một dòng tóm tắt các chỉ số cốt lõi cho bảng so sánh."""
         return {
@@ -316,6 +330,7 @@ class EvaluationMetrics:
         }
 
 
+# Tính toàn bộ chỉ số đánh giá (Accuracy, Precision, Recall, F1, Confusion Matrix) và đóng gói vào EvaluationMetrics.
 def evaluate_predictions(
     y_true: Sequence[str],
     y_pred: Sequence[str],
@@ -354,6 +369,7 @@ def evaluate_predictions(
     )
 
 
+# Tạo chuỗi bảng báo cáo phân loại dạng văn bản (tương tự classification_report) để in ra màn hình.
 def classification_report(
     y_true: Sequence[str],
     y_pred: Sequence[str],
@@ -433,6 +449,7 @@ def classification_report(
 # 3. LẬP TRÌNH XUẤT BIỂU ĐỒ (VISUALIZATION)
 # ==============================================================================
 
+# Thiết lập font chữ hỗ trợ tiếng Việt có dấu cho các biểu đồ Matplotlib/Seaborn.
 def _setup_plot_style() -> None:
     """Cấu hình phong cách và font chữ hỗ trợ tiếng Việt trên đồ thị."""
     plt.rcParams["font.family"] = "sans-serif"
@@ -446,6 +463,7 @@ def _setup_plot_style() -> None:
     plt.rcParams["axes.unicode_minus"] = False
 
 
+# Vẽ và lưu biểu đồ nhiệt (Heatmap) cho ma trận nhầm lẫn kèm số mẫu và phần trăm theo hàng.
 def plot_confusion_matrix(
     cm: np.ndarray | Sequence[Sequence[int]],
     labels: Sequence[str] | None = None,
@@ -520,6 +538,7 @@ def plot_confusion_matrix(
     return fig
 
 
+# Vẽ và lưu biểu đồ cột so sánh Macro F1 và 5 chỉ số tổng hợp giữa ID3, Naive Bayes và Baseline ZeroR.
 def plot_model_comparison(
     comparison_df: pd.DataFrame,
     output_path: Path | str | None = None,
@@ -634,6 +653,7 @@ def plot_model_comparison(
 # 4. QUY TRÌNH ĐÁNH GIÁ ĐẦY ĐỦ TRÊN TẬP KIỂM THỬ ĐỘC LẬP
 # ==============================================================================
 
+# Đọc tập Train/Test đã xử lý trong data/processed/; nếu chưa có thì tự chia phân tầng từ survey.csv.
 def load_or_split_test_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     """Tải tập huấn luyện và kiểm thử độc lập.
 
@@ -692,6 +712,7 @@ def load_or_split_test_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     return train_df, test_df
 
 
+# Chạy toàn bộ quy trình đánh giá: huấn luyện 3 mô hình (ZeroR, ID3, Naive Bayes), tính metrics, xuất JSON/CSV và vẽ biểu đồ.
 def run_evaluation() -> tuple[pd.DataFrame, dict[str, EvaluationMetrics]]:
     """Quy trình đánh giá toàn diện các mô hình trên tập kiểm thử độc lập.
 

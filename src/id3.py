@@ -32,12 +32,14 @@ class Node:
     class_counts: dict[Label, int] = field(default_factory=dict)
     depth: int = 0
 
+    # Kiểm tra nút hiện tại có phải nút lá (không chia nhánh tiếp) hay không.
     @property
     def is_leaf(self) -> bool:
         """Trả về ``True`` nếu nút không còn tách theo đặc trưng nào."""
         return self.feature is None
 
 
+# Tính độ hỗn loạn Entropy (log cơ số 2) của một tập nhãn; bằng 0 nếu tập rỗng hoặc thuần nhất.
 def entropy(labels: Iterable[Label]) -> float:
     """Tính entropy cơ số 2 của một tập nhãn.
 
@@ -56,6 +58,7 @@ def entropy(labels: Iterable[Label]) -> float:
     return result
 
 
+# Tính độ lợi thông tin (Information Gain) khi phân tách tập dữ liệu theo một đặc trưng cụ thể.
 def information_gain(
     rows: Sequence[Record],
     labels: Sequence[Label],
@@ -83,6 +86,7 @@ def information_gain(
     return entropy(labels) - weighted_entropy
 
 
+# Lấy thứ tự chuẩn của 16 đặc trưng từ src/schema.py để dùng khi phá thế hòa.
 def _schema_feature_order() -> tuple[str, ...]:
     """Lấy thứ tự đặc trưng từ schema (import muộn để tránh kéo pandas khi không cần)."""
     from .schema import FEATURES
@@ -90,6 +94,7 @@ def _schema_feature_order() -> tuple[str, ...]:
     return tuple(FEATURES)
 
 
+# Chọn tên đặc trưng có Information Gain lớn nhất; nếu bằng nhau thì ưu tiên đặc trưng đứng trước trong thứ tự quy định.
 def select_best_feature(
     rows: Sequence[Record],
     labels: Sequence[Label],
@@ -105,6 +110,7 @@ def select_best_feature(
     return best_feature
 
 
+# Hàm nội bộ vừa chọn đặc trưng tốt nhất vừa trả kèm giá trị Gain để tránh tính lặp lại khi dựng cây.
 def _select_best_feature_with_gain(
     rows: Sequence[Record],
     labels: Sequence[Label],
@@ -136,6 +142,7 @@ def _select_best_feature_with_gain(
 class ID3Classifier:
     """Bộ phân lớp ID3 hỗ trợ đặc trưng phân loại và nhánh đa giá trị."""
 
+    # Khởi tạo bộ phân lớp ID3 với thứ tự đặc trưng và các siêu tham số dừng chia nhánh (min_gain, max_depth, min_samples_split).
     def __init__(
         self,
         feature_order: Sequence[str] | None = None,
@@ -168,6 +175,7 @@ class ID3Classifier:
         self.min_samples_split = min_samples_split
         self.root: Node | None = None
 
+    # Huấn luyện cây quyết định ID3 từ danh sách bản ghi và nhãn tương ứng.
     def fit(
         self,
         rows: Sequence[Record],
@@ -194,6 +202,7 @@ class ID3Classifier:
         )
         return self
 
+    # Dự đoán nhãn cho 1 bản ghi bằng cách đi từ gốc xuống lá; dùng nhãn đa số nút cha nếu gặp giá trị lạ.
     def predict_one(self, row: Record) -> Label:
         """Dự đoán nhãn cho một bản ghi.
 
@@ -213,10 +222,12 @@ class ID3Classifier:
             node = next_node
         return node.prediction
 
+    # Dự đoán nhãn lần lượt cho một danh sách nhiều bản ghi đầu vào.
     def predict(self, rows: Iterable[Record]) -> list[Label]:
         """Dự đoán nhãn cho nhiều bản ghi theo thứ tự đầu vào."""
         return [self.predict_one(row) for row in rows]
 
+    # Xuất toàn bộ cấu trúc cây ID3 thành từ điển (dict) lồng nhau độc lập để lưu trữ hoặc hiển thị.
     def to_dict(self) -> dict[str, object]:
         """Xuất cây thành từ điển lồng nhau độc lập để lưu trữ.
 
@@ -226,6 +237,7 @@ class ID3Classifier:
         if self.root is None:
             raise RuntimeError("Mô hình chưa được huấn luyện. Hãy gọi fit() trước.")
 
+        # Hàm đệ quy chuyển từng đối tượng Node và nhánh con của nó thành dict thuần.
         def export_node(node: Node) -> dict[str, object]:
             children = {}
             for value, child in node.children.items():
@@ -241,6 +253,7 @@ class ID3Classifier:
 
         return export_node(self.root)
 
+    # Khôi phục đối tượng ID3Classifier và toàn bộ cây nút từ từ điển do to_dict() xuất ra.
     @classmethod
     def from_dict(
         cls,
@@ -258,6 +271,7 @@ class ID3Classifier:
         """
         required = {"prediction", "feature", "class_counts", "depth", "children"}
 
+        # Hàm đệ quy đọc từng dict nút, kiểm tra hợp lệ và dựng lại đối tượng Node cùng các nhánh con.
         def import_node(data: Mapping[str, object]) -> Node:
             missing = required - set(data)
             if missing:
@@ -288,6 +302,7 @@ class ID3Classifier:
         model.root = import_node(tree)
         return model
 
+    # Hàm đệ quy dựng từng nút của cây ID3: kiểm tra điều kiện dừng, chọn đặc trưng tốt nhất và chia nhánh con.
     def _build_tree(
         self,
         *,
@@ -341,6 +356,7 @@ class ID3Classifier:
         return node
 
 
+# Tìm nhãn xuất hiện nhiều nhất trong tập nhãn; nếu đồng hạng thì chọn nhãn đứng đầu theo thứ tự chữ cái (N1 < N2 < N3 < N4).
 def _majority_label(labels: Sequence[Label]) -> Label:
     """Chọn nhãn nhiều nhất; nếu hòa, chọn nhãn đứng đầu theo thứ tự chữ cái.
 
@@ -356,6 +372,7 @@ def _majority_label(labels: Sequence[Label]) -> Label:
     return min(tied_labels, key=str)
 
 
+# Kiểm tra số lượng bản ghi và số lượng nhãn phải khớp nhau trước khi tính toán hoặc huấn luyện.
 def _validate_rows_and_labels(
     rows: Sequence[Record],
     labels: Sequence[Label],

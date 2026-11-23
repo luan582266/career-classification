@@ -21,6 +21,7 @@ from src.preprocess import (
 )
 
 
+# Hàm hỗ trợ tạo DataFrame mẫu đủ 19 cột, cân bằng 4 nhóm nghề N1-N4 để dùng trong các bài test.
 def _make_balanced_df(rows_per_class: int = 10) -> pd.DataFrame:
     """Tạo DataFrame có đủ 16 đặc trưng, 4 lớp N1-N4 cân bằng để test chia tập."""
     records = []
@@ -44,6 +45,7 @@ def _make_balanced_df(rows_per_class: int = 10) -> pd.DataFrame:
     return pd.DataFrame(records, columns=schema.ALL_COLUMNS)
 
 
+# Hàm hỗ trợ tạo nhanh một đối tượng SurveyPreprocessor đã được fit sẵn.
 def _fitted_preprocessor(df: pd.DataFrame | None = None) -> SurveyPreprocessor:
     return SurveyPreprocessor().fit(_make_balanced_df(10) if df is None else df)
 
@@ -53,39 +55,46 @@ class TestDiscretizeScore:
         ("score", "expected"),
         [(1, "low"), (2, "low"), (3, "medium"), (4, "high"), (5, "high")],
     )
+    # Kiểm tra quy tắc rời rạc hóa 1-2 -> low, 3 -> medium, 4-5 -> high.
     def test_likert_bins(self, score: int, expected: str) -> None:
         assert discretize_score(score) == expected
 
+    # Kiểm tra discretize_score báo lỗi ValueError khi gặp NaN.
     def test_rejects_nan(self) -> None:
         with pytest.raises(ValueError):
             discretize_score(float("nan"))
 
 
 class TestValidateRawSurvey:
+    # Kiểm tra validate_raw_survey chấp nhận các ô trống ở đặc trưng vì sẽ điền median/mode ở bước sau.
     def test_valid_data_with_blank_cells_passes(self) -> None:
         df = _make_balanced_df(5).astype({schema.NUMERIC_FEATURES[0]: float})
         df.loc[0, schema.NUMERIC_FEATURES[0]] = np.nan
         df.loc[1, schema.WORK_OBJECT_COL] = None
         validate_raw_survey(df)  # ô trống được phép, sẽ được điền ở bước sau
 
+    # Kiểm tra chặn điểm số vượt ngoài khoảng 1-5.
     def test_rejects_out_of_range_score(self) -> None:
         df = _make_balanced_df(5)
         df.loc[0, schema.NUMERIC_FEATURES[0]] = 7
         with pytest.raises(ValueError, match="1-5"):
             validate_raw_survey(df)
 
+    # Kiểm tra chặn điểm số thập phân (không phải số nguyên).
     def test_rejects_decimal_score(self) -> None:
         df = _make_balanced_df(5).astype({schema.NUMERIC_FEATURES[0]: float})
         df.loc[0, schema.NUMERIC_FEATURES[0]] = 2.5
         with pytest.raises(ValueError, match="số nguyên"):
             validate_raw_survey(df)
 
+    # Kiểm tra chặn chuỗi văn bản xuất hiện trong cột điểm số.
     def test_rejects_text_in_score_column(self) -> None:
         df = _make_balanced_df(5).astype({schema.NUMERIC_FEATURES[0]: object})
         df.loc[0, schema.NUMERIC_FEATURES[0]] = "abc"
         with pytest.raises(ValueError, match="không phải số"):
             validate_raw_survey(df)
 
+    # Kiểm tra chặn danh mục phân loại không hợp lệ và nhãn mục tiêu ngoài N1-N4.
     def test_rejects_invalid_category_and_label(self) -> None:
         bad_category = _make_balanced_df(5)
         bad_category.loc[0, schema.ENVIRONMENT_COL] = "Môi trường lạ"
@@ -97,6 +106,7 @@ class TestValidateRawSurvey:
         with pytest.raises(ValueError, match="Nhãn mục tiêu"):
             validate_raw_survey(bad_label)
 
+    # Kiểm tra chặn trường hợp bị khuyết nhãn mục tiêu hoặc thiếu cột bắt buộc.
     def test_rejects_missing_label_and_missing_column(self) -> None:
         missing_label = _make_balanced_df(5)
         missing_label.loc[0, schema.TARGET_COLUMN] = None
@@ -108,6 +118,7 @@ class TestValidateRawSurvey:
 
 
 class TestStratifiedSplit:
+    # Kiểm tra tỷ lệ chia đúng 60/20/20 và giữ cân bằng đều cả 4 lớp N1-N4 trên cả 3 tập.
     def test_sizes_and_stratification_60_20_20(self) -> None:
         df = _make_balanced_df(rows_per_class=15)  # 60 mẫu: 15 mỗi lớp
         train_df, val_df, test_df = stratified_train_val_test_split(df, random_state=42)
@@ -121,6 +132,7 @@ class TestStratifiedSplit:
                 "N1": 3, "N2": 3, "N3": 3, "N4": 3
             }
 
+    # Kiểm tra 3 tập Train/Val/Test không giao nhau theo chỉ số gốc và hợp lại phủ đủ 100% mẫu.
     def test_splits_are_disjoint_and_cover_all_rows(self) -> None:
         df = _make_balanced_df(rows_per_class=15)
         train_df, val_df, test_df = stratified_train_val_test_split(df, random_state=42)
@@ -131,6 +143,7 @@ class TestStratifiedSplit:
         assert not (val_ids & test_ids)
         assert train_ids | val_ids | test_ids == set(df.index)
 
+    # Kiểm tra cùng random_state chia ra kết quả giống hệt nhau, còn khác seed thì cho kết quả khác.
     def test_reproducible_with_same_seed_and_differs_with_other_seed(self) -> None:
         df = _make_balanced_df(rows_per_class=15)
         first = stratified_train_val_test_split(df, random_state=42)
@@ -140,6 +153,7 @@ class TestStratifiedSplit:
             assert a.index.tolist() == b.index.tolist()
         assert first[2].index.tolist() != other[2].index.tolist()
 
+    # Kiểm tra hằng số N_SPLITS = 5 khớp đúng tỷ lệ cấu hình 60/20/20 trong config.py.
     def test_n_splits_matches_configured_ratios(self) -> None:
         assert N_SPLITS == 5
         assert config.TRAIN_RATIO == pytest.approx((N_SPLITS - 2) / N_SPLITS)
@@ -147,11 +161,13 @@ class TestStratifiedSplit:
     @pytest.mark.parametrize(
         ("test_fold", "val_fold"), [(0, 0), (-1, 1), (0, 5), (5, 1)]
     )
+    # Kiểm tra từ chối các chỉ số fold trùng nhau hoặc vượt ngoài phạm vi 0..4.
     def test_rejects_invalid_fold_arguments(self, test_fold: int, val_fold: int) -> None:
         df = _make_balanced_df(rows_per_class=10)
         with pytest.raises(ValueError):
             stratified_train_val_test_split(df, test_fold=test_fold, val_fold=val_fold)
 
+    # Kiểm tra báo lỗi khi số mẫu mỗi lớp nhỏ hơn 5, thiếu nhãn, trùng chỉ số hàng hoặc sai tên cột nhãn.
     def test_rejects_too_small_class_missing_label_and_duplicate_index(self) -> None:
         with pytest.raises(ValueError, match="ít nhất"):
             stratified_train_val_test_split(_make_balanced_df(rows_per_class=3))
@@ -171,6 +187,7 @@ class TestStratifiedSplit:
 
 
 class TestSurveyPreprocessor:
+    # Kiểm tra điền median/mode chỉ học từ Train (chống data leakage) và ánh xạ danh mục mới ở Val sang -1.
     def test_imputes_median_and_mode_without_data_leakage(self) -> None:
         df = _make_balanced_df(rows_per_class=2)  # 8 dòng
         train_df = df.iloc[:5].reset_index(drop=True)
@@ -206,6 +223,7 @@ class TestSurveyPreprocessor:
         # Danh mục chỉ có trong val (chưa gặp ở train) -> UNKNOWN_CATEGORY_CODE
         assert val_clean.loc[0, cat_col] == UNKNOWN_CATEGORY_CODE
 
+    # Kiểm tra gọi transform() trên tập dữ liệu khác không làm thay đổi thống kê median/mode đã fit từ Train.
     def test_validation_data_does_not_change_fitted_statistics(self) -> None:
         train_df = _make_balanced_df(rows_per_class=5)
         prep = SurveyPreprocessor().fit(train_df)
@@ -226,6 +244,7 @@ class TestSurveyPreprocessor:
             ([1, 3, 5], 3, "medium"),
         ],
     )
+    # Kiểm tra trung vị học được luôn là số nguyên Likert (median_low) thuộc đúng 1 trong 3 mức low/medium/high.
     def test_median_is_integer_likert_value(
         self, values: list[int], expected_median: int, expected_bin: str
     ) -> None:
@@ -238,6 +257,7 @@ class TestSurveyPreprocessor:
         assert isinstance(prep.numeric_medians_[col], int)
         assert discretize_score(prep.numeric_medians_[col]) == expected_bin
 
+    # Kiểm tra khi 2 danh mục xuất hiện nhiều bằng nhau thì mode luôn chọn theo thứ tự bảng chữ cái.
     def test_mode_tie_is_broken_alphabetically(self) -> None:
         df = _make_balanced_df(rows_per_class=2).iloc[:4].reset_index(drop=True)
         df[schema.WORK_OBJECT_COL] = ["Dữ liệu", "Phần mềm", "Dữ liệu", "Phần mềm"]
@@ -246,6 +266,7 @@ class TestSurveyPreprocessor:
             ["Dữ liệu", "Phần mềm"]
         )[0]
 
+    # Kiểm tra sau fit_transform(): 14 cột điểm chỉ còn low/medium/high và 2 cột danh mục là số nguyên >= 0.
     def test_discretize_and_encode_outputs_expected_domains(
         self, valid_survey_df: pd.DataFrame
     ) -> None:
@@ -258,6 +279,7 @@ class TestSurveyPreprocessor:
             assert (clean[col] >= 0).all()
         assert set(clean[schema.TARGET_COLUMN]) == set(schema.VALID_TARGET_LABELS)
 
+    # Kiểm tra transform() từ chối điểm số ngoài 1-5 hoặc chuỗi chữ không phải số.
     def test_transform_rejects_invalid_scores(self) -> None:
         prep = _fitted_preprocessor()
         bad = _make_balanced_df(rows_per_class=2)
@@ -270,6 +292,7 @@ class TestSurveyPreprocessor:
         with pytest.raises(ValueError, match="không phải số"):
             prep.transform(bad_text)
 
+    # Kiểm tra fit() báo lỗi với tập rỗng, thiếu cột hoặc cột toàn bộ là giá trị thiếu.
     def test_fit_rejects_invalid_inputs(self) -> None:
         with pytest.raises(ValueError, match="rỗng"):
             SurveyPreprocessor().fit(_make_balanced_df(2).iloc[0:0])
@@ -287,12 +310,14 @@ class TestSurveyPreprocessor:
         with pytest.raises(ValueError, match="toàn bộ là giá trị thiếu"):
             SurveyPreprocessor().fit(all_missing_cat)
 
+    # Kiểm tra gọi transform() trước khi fit() phải báo lỗi RuntimeError.
     def test_transform_before_fit_raises(self, valid_survey_df: pd.DataFrame) -> None:
         with pytest.raises(RuntimeError):
             SurveyPreprocessor().transform(valid_survey_df)
 
 
 class TestSaveLoad:
+    # Kiểm tra lưu preprocessor ra JSON rồi nạp lại cho kết quả transform và bảng ánh xạ ngược giống hệt nhau.
     def test_roundtrip_gives_identical_transform_and_inverse_mapping(
         self, tmp_path: Path
     ) -> None:
@@ -312,6 +337,7 @@ class TestSaveLoad:
         for category, code in loaded.category_mappings_[env].items():
             assert loaded.inverse_category_mappings_[env][code] == category
 
+    # Kiểm tra báo lỗi khi lưu preprocessor chưa fit hoặc nạp từ tệp JSON không tồn tại.
     def test_save_before_fit_and_load_missing_file_raise(self, tmp_path: Path) -> None:
         with pytest.raises(RuntimeError):
             SurveyPreprocessor().save(tmp_path / "x.json")
@@ -320,12 +346,14 @@ class TestSaveLoad:
 
 
 class TestRunPreprocessing:
+    # Hàm phụ trợ ghi nhanh DataFrame ra file raw.csv tạm trong tmp_path.
     @staticmethod
     def _write_raw(tmp_path: Path, df: pd.DataFrame) -> Path:
         path = tmp_path / "raw.csv"
         df.to_csv(path, index=False, encoding="utf-8")
         return path
 
+    # Kiểm tra run_preprocessing mặc định loại bỏ 2 cột tham chiếu, không chồng dòng và lưu file khớp dữ liệu trả về.
     def test_outputs_exclude_reference_columns_and_match_files(self, tmp_path: Path) -> None:
         raw_path = self._write_raw(tmp_path, _make_balanced_df(rows_per_class=20))
         out_dir = tmp_path / "processed"
@@ -357,6 +385,7 @@ class TestRunPreprocessing:
         loaded = SurveyPreprocessor.load(prep_path)
         assert loaded.category_mappings_ == prep.category_mappings_
 
+    # Kiểm tra tùy chọn keep_reference=True giữ lại đầy đủ 19 cột (kể cả 2 cột nhãn tham chiếu).
     def test_keep_reference_option_keeps_all_columns(self, tmp_path: Path) -> None:
         raw_path = self._write_raw(tmp_path, _make_balanced_df(rows_per_class=10))
         train_df, *_ = run_preprocessing(
@@ -371,6 +400,7 @@ class TestRunPreprocessing:
         assert set(train_df.columns) == set(schema.ALL_COLUMNS)
         assert not (tmp_path / "models").exists()
 
+    # Kiểm tra run_preprocessing báo lỗi khi dữ liệu gốc chứa điểm ngoài thang 1-5.
     def test_rejects_invalid_raw_data(self, tmp_path: Path) -> None:
         df = _make_balanced_df(rows_per_class=10)
         df.loc[0, schema.NUMERIC_FEATURES[0]] = 7
@@ -378,6 +408,7 @@ class TestRunPreprocessing:
         with pytest.raises(ValueError, match="1-5"):
             run_preprocessing(raw_path, tmp_path / "out", preprocessor_path=None)
 
+    # Kiểm tra run_preprocessing tự điền median/mode cho ô trống thay vì báo lỗi.
     def test_fills_blank_cells_instead_of_failing(self, tmp_path: Path) -> None:
         df = _make_balanced_df(rows_per_class=10).astype({schema.NUMERIC_FEATURES[0]: float})
         df.loc[0, schema.NUMERIC_FEATURES[0]] = np.nan
@@ -391,6 +422,7 @@ class TestRunPreprocessing:
 
 
 class TestRealSurveyData:
+    # Kiểm thử tích hợp chạy run_preprocessing trên data/raw/survey.csv thật (2400/800/800 cân bằng N1-N4).
     def test_run_preprocessing_on_real_survey(self, tmp_path: Path) -> None:
         if not config.RAW_SURVEY_PATH.exists():
             pytest.skip("Không có data/raw/survey.csv")
@@ -421,6 +453,7 @@ class TestRealSurveyData:
             schema.VALID_ENVIRONMENTS
         )
 
+    # Kiểm tra 3 tệp đã xuất trong data/processed/ đủ 17 cột, sạch NaN, đúng kích thước và cân bằng lớp.
     def test_exported_processed_files_are_clean(self) -> None:
         paths = {
             "train": (config.TRAIN_DATA_PATH, 2400),
