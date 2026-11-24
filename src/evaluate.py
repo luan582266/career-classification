@@ -799,6 +799,8 @@ def run_evaluation() -> tuple[pd.DataFrame, dict[str, EvaluationMetrics]]:
     pred_df["pred_zeror"] = zeror_preds
     pred_df["pred_id3"] = id3_preds
     pred_df["pred_naive_bayes"] = nb_preds
+    pred_df["correct_id3"] = pred_df[TARGET_COLUMN] == pred_df["pred_id3"]
+    pred_df["correct_naive_bayes"] = pred_df[TARGET_COLUMN] == pred_df["pred_naive_bayes"]
     pred_df.to_csv(TEST_PREDICTIONS_PATH, index=False, encoding="utf-8")
     print(f"Đã lưu dự đoán chi tiết: {TEST_PREDICTIONS_PATH}")
 
