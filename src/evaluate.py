@@ -133,6 +133,8 @@ class ZeroRClassifier:
         """Dự đoán nhãn cho danh sách bản ghi."""
         if not self.is_fitted or self.majority_label_ is None:
             raise RuntimeError("Mô hình ZeroR chưa được huấn luyện. Hãy gọi fit() trước.")
+        if isinstance(rows, (list, tuple)):
+            return [self.majority_label_] * len(rows)
         return [self.majority_label_ for _ in rows]
 
 
@@ -140,7 +142,7 @@ class ZeroRClassifier:
 # 2. CÁC HÀM TÍNH TOÁN CHỈ SỐ ĐÁNH GIÁ (EVALUATION METRICS)
 # ==============================================================================
 
-# Tính ma trận nhầm lẫn (Confusion Matrix) kích thước KxK giữa nhãn thực tế và nhãn dự đoán.
+# Tính ma trận nhầm lẫn (Confusion Matrix) kích thước KxK giữa nhãn thực tế và nhãn dự đoán (tối ưu hóa vector hóa).
 def confusion_matrix(
     y_true: Sequence[str],
     y_pred: Sequence[str],
@@ -167,14 +169,20 @@ def confusion_matrix(
     class_list = list(labels) if labels is not None else list(TARGET_CLASSES)
     label_to_index = {label: idx for idx, label in enumerate(class_list)}
     k = len(class_list)
-    cm = np.zeros((k, k), dtype=np.int64)
 
-    for true_label, pred_label in zip(y_true, y_pred, strict=True):
-        if true_label in label_to_index and pred_label in label_to_index:
-            row = label_to_index[true_label]
-            col = label_to_index[pred_label]
-            cm[row, col] += 1
+    if len(y_true) == 0:
+        return np.zeros((k, k), dtype=np.int64)
 
+    # Chuyển đổi nhãn thành chỉ số nguyên và vector hóa qua np.bincount (nhanh hơn vòng lặp Python thuần)
+    t_indices = np.array([label_to_index.get(yt, -1) for yt in y_true], dtype=np.int64)
+    p_indices = np.array([label_to_index.get(yp, -1) for yp in y_pred], dtype=np.int64)
+
+    valid_mask = (t_indices >= 0) & (p_indices >= 0)
+    if not np.any(valid_mask):
+        return np.zeros((k, k), dtype=np.int64)
+
+    flat_indices = t_indices[valid_mask] * k + p_indices[valid_mask]
+    cm = np.bincount(flat_indices, minlength=k * k).reshape(k, k).astype(np.int64)
     return cm
 
 
@@ -186,11 +194,10 @@ def accuracy_score(y_true: Sequence[str], y_pred: Sequence[str]) -> float:
     if not y_true:
         raise ValueError("Tập dữ liệu rỗng, không thể tính Accuracy.")
 
-    correct = sum(1 for yt, yp in zip(y_true, y_pred, strict=True) if yt == yp)
-    return float(correct / len(y_true))
+    return float(np.mean(np.asarray(y_true) == np.asarray(y_pred)))
 
 
-# Tính các chỉ số Precision, Recall, F1-Score và số lượng mẫu (Support) chi tiết cho từng nhóm nghề.
+# Tính các chỉ số Precision, Recall, F1-Score và số lượng mẫu (Support) chi tiết cho từng nhóm nghề (tối ưu hóa ma trận).
 def precision_recall_fscore_support(
     y_true: Sequence[str],
     y_pred: Sequence[str],
@@ -215,25 +222,24 @@ def precision_recall_fscore_support(
     class_list = list(labels) if labels is not None else list(TARGET_CLASSES)
     cm = confusion_matrix(y_true, y_pred, labels=class_list)
 
+    # Vector hóa ma trận tính đồng thời TP, FP, FN, Support cho toàn bộ các lớp (an toàn chia 0)
+    tp = np.diag(cm).astype(np.float64)
+    fp = cm.sum(axis=0).astype(np.float64) - tp
+    fn = cm.sum(axis=1).astype(np.float64) - tp
+    support = cm.sum(axis=1).astype(np.int64)
+
+    precision = np.divide(tp, tp + fp, out=np.full_like(tp, zero_division), where=(tp + fp > 0))
+    recall = np.divide(tp, tp + fn, out=np.full_like(tp, zero_division), where=(tp + fn > 0))
+    denom = precision + recall
+    f1 = np.divide(2.0 * precision * recall, denom, out=np.full_like(tp, zero_division), where=(denom > 0))
+
     results: dict[str, dict[str, float]] = {}
-    for i, cls in enumerate(class_list):
-        tp = float(cm[i, i])
-        fp = float(cm[:, i].sum() - tp)
-        fn = float(cm[i, :].sum() - tp)
-        support = float(cm[i, :].sum())
-
-        precision = tp / (tp + fp) if (tp + fp) > 0 else zero_division
-        recall = tp / (tp + fn) if (tp + fn) > 0 else zero_division
-        if (precision + recall) > 0:
-            f1 = 2.0 * (precision * recall) / (precision + recall)
-        else:
-            f1 = zero_division
-
+    for idx, cls in enumerate(class_list):
         results[cls] = {
-            "precision": float(precision),
-            "recall": float(recall),
-            "f1": float(f1),
-            "support": int(support),
+            "precision": float(precision[idx]),
+            "recall": float(recall[idx]),
+            "f1": float(f1[idx]),
+            "support": int(support[idx]),
         }
 
     return results

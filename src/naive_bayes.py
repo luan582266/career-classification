@@ -25,6 +25,8 @@ from collections.abc import Hashable, Iterable, Mapping, Sequence
 from math import exp, log
 from typing import TypeAlias
 
+import numpy as np
+
 FeatureValue: TypeAlias = Hashable
 Label: TypeAlias = Hashable
 Record: TypeAlias = Mapping[str, FeatureValue]
@@ -102,6 +104,13 @@ class CategoricalNaiveBayes:
         self.feature_class_totals_: dict[str, dict[Label, int]] = {}
         self.feature_cardinality_: dict[str, int] = {}
         self.feature_known_values_: dict[str, frozenset[FeatureValue]] = {}
+
+        # Các cấu trúc tối ưu hóa ma trận phục vụ suy luận siêu tốc (Matrix Vectorization)
+        self._log_prob_cache: dict[str, dict[Label, dict[FeatureValue, float]]] | None = None
+        self._log_prob_unknown: dict[str, dict[Label, float]] | None = None
+        self._log_likelihood_matrices: list[np.ndarray] | None = None
+        self._feature_val_to_idx: list[dict[FeatureValue, int]] | None = None
+        self._log_priors_vec: np.ndarray | None = None
 
     # Kiểm tra mô hình đã được huấn luyện (gọi fit) hay chưa.
     @property
@@ -231,6 +240,16 @@ class CategoricalNaiveBayes:
         if label not in self.log_priors_:
             raise KeyError(f"Lớp '{label}' không tồn tại trong mô hình đã huấn luyện.")
 
+        # Tối ưu hóa: tra bảng log-likelihood đã tính trước thay vì tính log và chia số thực lặp lại
+        if self._log_prob_cache is not None and self._log_prob_unknown is not None:
+            log_score = self.log_priors_[label]
+            f_cache = self._log_prob_cache
+            f_unknown = self._log_prob_unknown
+            for feature in self.feature_order:
+                val = record.get(feature, UNKNOWN_VALUE)
+                log_score += f_cache[feature][label].get(val, f_unknown[feature][label])
+            return log_score
+
         log_score = self.log_priors_[label]
         for feature in self.feature_order:
             value = record.get(feature, UNKNOWN_VALUE)
@@ -328,7 +347,78 @@ class CategoricalNaiveBayes:
             # (__unknown__) sẽ xuất hiện lúc dự đoán.
             self.feature_cardinality_[feature] = len(observed_values) + 1
 
+        # ------------------------------------------------------------------
+        # Xây dựng bảng tra cứu và ma trận xác suất (Matrix Vectorization)
+        # ------------------------------------------------------------------
+        self._log_prob_cache = {}
+        self._log_prob_unknown = {}
+        self._log_likelihood_matrices = []
+        self._feature_val_to_idx = []
+        num_classes = len(self.classes_)
+        self._log_priors_vec = np.array([self.log_priors_[c] for c in self.classes_], dtype=np.float64)
+
+        for feature in self.feature_order:
+            self._log_prob_cache[feature] = {}
+            self._log_prob_unknown[feature] = {}
+            cardinality = self.feature_cardinality_[feature]
+            known_vals = sorted(self.feature_known_values_[feature], key=lambda v: str(v))
+            val_to_idx = {val: idx for idx, val in enumerate(known_vals)}
+            self._feature_val_to_idx.append(val_to_idx)
+
+            feature_matrix = np.empty((len(known_vals) + 1, num_classes), dtype=np.float64)
+
+            for c_idx, label in enumerate(self.classes_):
+                class_total = self.feature_class_totals_[feature][label]
+                counts = self.feature_value_counts_[feature][label]
+
+                prob_dict = {}
+                for idx, val in enumerate(known_vals):
+                    cnt = counts.get(val, 0)
+                    log_p = self.compute_log_conditional_probability(
+                        value_count=cnt,
+                        class_total=class_total,
+                        cardinality=cardinality,
+                        alpha=self.alpha,
+                    )
+                    prob_dict[val] = log_p
+                    feature_matrix[idx, c_idx] = log_p
+
+                unknown_log_p = self.compute_log_conditional_probability(
+                    value_count=0,
+                    class_total=class_total,
+                    cardinality=cardinality,
+                    alpha=self.alpha,
+                )
+                self._log_prob_cache[feature][label] = prob_dict
+                self._log_prob_unknown[feature][label] = unknown_log_p
+                feature_matrix[len(known_vals), c_idx] = unknown_log_p
+
+            self._log_likelihood_matrices.append(feature_matrix)
+
         return self
+
+    # Hàm trợ giúp: tính ma trận điểm log-joint cho tập mẫu đầu vào bằng vector hóa ma trận
+    def _compute_log_scores_matrix(self, rows: Sequence[Record]) -> np.ndarray:
+        """Tính ma trận điểm log-joint kích thước (N, C) bằng phép cộng ma trận vector hóa."""
+        n_samples = len(rows)
+        if n_samples == 0:
+            return np.empty((0, len(self.classes_)), dtype=np.float64)
+
+        num_features = len(self.feature_order)
+        indices_matrix = np.empty((n_samples, num_features), dtype=np.int32)
+        for j, feature in enumerate(self.feature_order):
+            val_to_idx = self._feature_val_to_idx[j]
+            unknown_idx = len(val_to_idx)
+            indices_matrix[:, j] = [
+                val_to_idx.get(row.get(feature, UNKNOWN_VALUE), unknown_idx)
+                for row in rows
+            ]
+
+        log_scores = np.tile(self._log_priors_vec, (n_samples, 1))
+        for j in range(num_features):
+            log_scores += self._log_likelihood_matrices[j][indices_matrix[:, j], :]
+
+        return log_scores
 
     # 5. Suy luận: predict_proba() và predict()
     # Tính xác suất hậu nghiệm P(c | x) chuẩn hóa về tổng bằng 1 cho từng bản ghi bằng kỹ thuật log-sum-exp.
@@ -342,18 +432,32 @@ class CategoricalNaiveBayes:
         if not self.is_fitted:
             raise RuntimeError("Mô hình chưa được huấn luyện. Hãy gọi fit() trước.")
 
-        results: list[dict[Label, float]] = []
-        for row in rows:
+        row_list = list(rows)
+        if not row_list:
+            return []
+
+        if len(row_list) == 1:
             log_scores = {
-                label: self.compute_log_joint_score(row, label) for label in self.classes_
+                label: self.compute_log_joint_score(row_list[0], label) for label in self.classes_
             }
             max_log_score = max(log_scores.values())
             exp_scores = {
                 label: exp(score - max_log_score) for label, score in log_scores.items()
             }
             total = sum(exp_scores.values())
-            results.append({label: value / total for label, value in exp_scores.items()})
-        return results
+            return [{label: value / total for label, value in exp_scores.items()}]
+
+        # Tối ưu hóa ma trận vector hóa log-sum-exp
+        log_scores = self._compute_log_scores_matrix(row_list)
+        max_log = np.max(log_scores, axis=1, keepdims=True)
+        exp_scores = np.exp(log_scores - max_log)
+        probs = exp_scores / np.sum(exp_scores, axis=1, keepdims=True)
+
+        classes = self.classes_
+        return [
+            {cls: float(row_probs[c_idx]) for c_idx, cls in enumerate(classes)}
+            for row_probs in probs
+        ]
 
     # Dự đoán 1 bản ghi: chọn nhóm nghề có điểm log-joint cao nhất (phá hòa theo thứ tự N1 < N2 < N3 < N4).
     def predict_one(self, row: Record) -> Label:
@@ -377,7 +481,21 @@ class CategoricalNaiveBayes:
                 best_score = score
         return best_label
 
-    # Dự đoán nhãn nhóm nghề cho một danh sách nhiều bản ghi đầu vào.
+    # Dự đoán nhãn nhóm nghề cho một danh sách nhiều bản ghi đầu vào (tối ưu hóa ma trận vector hóa).
     def predict(self, rows: Iterable[Record]) -> list[Label]:
         """Dự đoán nhóm nghề có điểm log-joint cao nhất cho nhiều bản ghi."""
-        return [self.predict_one(row) for row in rows]
+        if not self.is_fitted:
+            raise RuntimeError("Mô hình chưa được huấn luyện. Hãy gọi fit() trước.")
+
+        row_list = list(rows)
+        if not row_list:
+            return []
+
+        if len(row_list) == 1:
+            return [self.predict_one(row_list[0])]
+
+        # Tối ưu hóa tính toán ma trận vector hóa siêu tốc
+        log_scores = self._compute_log_scores_matrix(row_list)
+        # argmax chọn chỉ số đầu tiên khi hòa -> khớp quy tắc tie-breaking N1 < N2 < N3 < N4
+        best_indices = np.argmax(log_scores, axis=1)
+        return [self.classes_[idx] for idx in best_indices]
