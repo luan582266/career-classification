@@ -20,6 +20,7 @@ import joblib
 import pandas as pd
 
 from . import config, schema
+from .artifacts import artifact_from_payload, is_artifact_payload
 from .id3 import ID3Classifier
 from .naive_bayes import UNKNOWN_VALUE, CategoricalNaiveBayes
 from .preprocess import SurveyPreprocessor
@@ -236,12 +237,15 @@ def load_pipeline(
     model_name: str = "id3",
     *,
     model_path: str | Path | None = None,
-    preprocessor_path: str | Path = config.PREPROCESSOR_PATH,
+    preprocessor_path: str | Path | None = None,
 ) -> PredictionPipeline:
-    """Nạp model .joblib và preprocessor .json theo đường dẫn cấu hình.
+    """Nạp artifact mô hình và dựng PredictionPipeline sẵn sàng dự đoán.
 
-    model_name nhận id3 hoặc naive_bayes. Có thể truyền đường dẫn artifact
-    riêng khi triển khai. Hai artifact cần được tạo từ cùng lần huấn luyện.
+    model_name nhận id3 hoặc naive_bayes. Có thể truyền đường dẫn artifact riêng khi
+    triển khai. Artifact đóng gói bởi src/artifacts.py đã chứa sẵn bộ tiền xử lý đã fit
+    nên preprocessor_path để None sẽ dùng chính bộ tiền xử lý đó (đảm bảo cùng lần huấn
+    luyện). Với tệp joblib kiểu cũ chỉ chứa mô hình, bộ tiền xử lý được nạp từ
+    preprocessor_path (mặc định models/preprocessor.json).
     """
     model_types = {"id3": ID3Classifier, "naive_bayes": CategoricalNaiveBayes}
     if model_name not in model_types:
@@ -254,8 +258,18 @@ def load_pipeline(
     path = Path(model_path)
     if not path.is_file():
         raise FileNotFoundError(f"Không tìm thấy mô hình: {path}")
-    model = joblib.load(path)
-    if not isinstance(model, model_types[model_name]):
+    loaded = joblib.load(path)
+    if is_artifact_payload(loaded):
+        artifact = artifact_from_payload(loaded)
+        if artifact.model_name != model_name:
+            raise TypeError(f"Artifact không chứa mô hình {model_name}.")
+        if preprocessor_path is None:
+            preprocessor = artifact.preprocessor
+        else:
+            preprocessor = SurveyPreprocessor.load(preprocessor_path)
+        return PredictionPipeline(artifact.model, preprocessor)
+    if not isinstance(loaded, model_types[model_name]):
         raise TypeError(f"Artifact không chứa mô hình {model_name}.")
-    preprocessor = SurveyPreprocessor.load(preprocessor_path)
-    return PredictionPipeline(model, preprocessor)
+    legacy_preprocessor_path = config.PREPROCESSOR_PATH if preprocessor_path is None else preprocessor_path
+    preprocessor = SurveyPreprocessor.load(legacy_preprocessor_path)
+    return PredictionPipeline(loaded, preprocessor)

@@ -1,5 +1,6 @@
 /* ==========================================================================
-   STYLESHEET HỆ THỐNG PHÂN LOẠI NHÓM NGHỀ (ID3 & CATEGORICAL NAIVE BAYES)
+   STYLESHEET HỆ THỐNG TƯ VẤN & ĐỊNH HƯỚNG NGHỀ NGHIỆP
+   - Bố cục 2 tab cân đối (50/50): Khảo sát cá nhân & Dự đoán danh sách CSV
    - Thiết kế responsive cho Desktop, Tablet và Mobile
    - Kiểu dáng Radio Button điểm Likert 1-5 cho 14 câu hỏi Kỹ năng & RIASEC
    - Kiểu dáng Dropdown chọn Đối tượng công việc (19) & Môi trường (6)
@@ -74,13 +75,8 @@ body {
   flex-direction: column;
 }
 
-code {
-  font-family: Consolas, "Courier New", monospace;
-  font-size: 0.86em;
-  background: #f1f5f9;
-  color: #1e293b;
-  padding: 0.12rem 0.38rem;
-  border-radius: 5px;
+[hidden] {
+  display: none !important;
 }
 
 .container {
@@ -91,13 +87,13 @@ code {
 }
 
 /* ==========================================================================
-   1. HEADER & THANH ĐIỀU HƯỚNG 3 TAB
+   1. HEADER & THANH ĐIỀU HƯỚNG 2 TAB CÂN ĐỐI (50/50)
    ========================================================================== */
 
 .app-header {
   background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
   color: #ffffff;
-  padding: 1.5rem 0;
+  padding: 1.45rem 0;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15);
 }
 
@@ -125,7 +121,7 @@ code {
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   letter-spacing: 0.04em;
   flex-shrink: 0;
 }
@@ -152,7 +148,7 @@ code {
 .meta-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.32rem 0.72rem;
+  padding: 0.34rem 0.78rem;
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 600;
@@ -161,19 +157,7 @@ code {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.panel-intro .meta-pill {
-  background: #e2e8f0;
-  color: var(--text-primary);
-  border-color: var(--border-strong);
-}
-
-.meta-pill--accent {
-  background: #22c55e;
-  color: #052e16;
-  border-color: #4ade80;
-}
-
-/* Navigation Tabs */
+/* Navigation Tabs (50/50) */
 .nav-bar {
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-color);
@@ -185,8 +169,8 @@ code {
 
 .tab-nav {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.85rem;
   padding: 0.75rem 0;
 }
 
@@ -194,7 +178,7 @@ code {
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  padding: 0.8rem 1rem;
+  padding: 0.85rem 1.15rem;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-color);
   background: var(--bg-subtle);
@@ -243,7 +227,7 @@ code {
 }
 
 .tab-label strong {
-  font-size: 0.93rem;
+  font-size: 0.95rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -251,7 +235,7 @@ code {
 }
 
 .tab-label small {
-  font-size: 0.77rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -396,7 +380,7 @@ code {
 
 .survey-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 390px;
+  grid-template-columns: minmax(0, 1fr) 410px;
   gap: 1.35rem;
   align-items: start;
 }
@@ -522,7 +506,7 @@ code {
   outline-offset: 2px;
 }
 
-/* Trạng thái được chọn theo 3 phân vùng rời rạc hóa: 1-2 (Đỏ), 3 (Vàng), 4-5 (Xanh lá) */
+/* Trạng thái được chọn theo 3 phân vùng: 1-2 (Đỏ), 3 (Vàng), 4-5 (Xanh lá) */
 .likert-option input[type="radio"][value="1"]:checked + .likert-pill,
 .likert-option input[type="radio"][value="2"]:checked + .likert-pill {
   background: var(--likert-low-active);
@@ -633,41 +617,21 @@ code {
 
 .form-footer {
   margin-top: 1.25rem;
-  padding-top: 1.1rem;
+  padding-top: 1.15rem;
   border-top: 1px solid var(--border-color);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
-  flex-wrap: wrap;
 }
 
-.model-selector {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-}
-
-.field-label-inline {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.select-wrapper--compact {
-  width: 270px;
+.form-footer--single {
+  justify-content: center;
 }
 
 /* ==========================================================================
    5. NÚT BẤM (BUTTONS)
    ========================================================================== */
-
-.action-buttons {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
 
 .btn {
   display: inline-flex;
@@ -676,7 +640,7 @@ code {
   gap: 0.45rem;
   font-size: 0.9rem;
   font-weight: 700;
-  padding: 0.68rem 1.2rem;
+  padding: 0.7rem 1.25rem;
   border-radius: var(--radius-sm);
   border: 1.5px solid transparent;
   cursor: pointer;
@@ -692,6 +656,13 @@ code {
 .btn-primary:hover {
   background: var(--primary-dark);
   transform: translateY(-1px);
+}
+
+.btn-submit-lg {
+  min-width: 300px;
+  padding: 0.85rem 1.8rem;
+  font-size: 0.96rem;
+  border-radius: 10px;
 }
 
 .btn-secondary {
@@ -721,34 +692,123 @@ code {
 }
 
 /* ==========================================================================
-   6. SIDEBAR KẾT QUẢ DỰ ĐOÁN & GIẢI THÍCH MÔ HÌNH
+   6. SIDEBAR KẾT QUẢ DỰ ĐOÁN (TOP 5 NGHỀ NGHIỆP & 4 NHÓM NGHỀ)
    ========================================================================== */
 
 .survey-sidebar {
   position: sticky;
-  top: 5.2rem;
+  top: 5.4rem;
 }
 
+/* Trạng thái chờ trước khi ấn nút */
+.result-empty-card {
+  text-align: center;
+  padding: 2.1rem 1.5rem;
+  border: 1.5px dashed var(--border-strong);
+  background: #ffffff;
+}
+
+.result-empty-card--wide {
+  padding: 2.75rem 2rem;
+}
+
+.empty-illustration {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 0.9rem;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-illustration svg {
+  width: 34px;
+  height: 34px;
+}
+
+.result-empty-card h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.result-empty-card p {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  margin-top: 0.45rem;
+  line-height: 1.55;
+}
+
+.empty-checklist {
+  list-style: none;
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  text-align: left;
+  max-width: 380px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.empty-checklist li {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  padding-left: 1.25rem;
+  position: relative;
+}
+
+.empty-checklist li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--primary);
+  font-weight: 800;
+}
+
+/* Thẻ kết quả sau khi ấn nút */
 .result-card {
   border-top: 4px solid var(--primary);
   box-shadow: var(--shadow-md);
+  animation: fadeSlideIn 0.24s ease;
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .result-header {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: 0.85rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--border-color);
 }
 
+.result-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
 .result-badge {
-  width: 54px;
-  height: 54px;
+  width: 52px;
+  height: 52px;
   border-radius: 14px;
   background: var(--primary);
   color: #ffffff;
-  font-size: 1.25rem;
+  font-size: 1.22rem;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -756,8 +816,13 @@ code {
   flex-shrink: 0;
 }
 
+.result-badge--n1 { background: var(--n1-color); }
+.result-badge--n2 { background: var(--n2-color); }
+.result-badge--n3 { background: var(--n3-color); }
+.result-badge--n4 { background: var(--n4-color); }
+
 .result-sub {
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -765,53 +830,38 @@ code {
 }
 
 .result-header h3 {
-  font-size: 1.08rem;
+  font-size: 1.04rem;
   font-weight: 800;
   line-height: 1.3;
   margin-top: 0.1rem;
 }
 
+.result-top-score {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+  border: 1px solid #bfdbfe;
+  padding: 0.3rem 0.62rem;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
 .block-label {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
-  margin-bottom: 0.5rem;
-}
-
-.result-careers {
-  margin-top: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.career-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.career-tag {
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 0.25rem 0.6rem;
-  border-radius: 6px;
-  background: var(--primary-soft);
-  color: var(--primary-dark);
-  border: 1px solid #bfdbfe;
-}
-
-.result-ranking {
-  margin-top: 1rem;
+  margin-bottom: 0.55rem;
 }
 
 .block-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.6rem;
 }
 
 .block-header .block-label {
@@ -821,27 +871,96 @@ code {
 .prob-kind-tag {
   font-size: 0.7rem;
   font-weight: 600;
-  padding: 0.12rem 0.45rem;
+  padding: 0.14rem 0.48rem;
   border-radius: 5px;
   background: #f1f5f9;
   color: var(--text-secondary);
 }
 
+/* Danh sách Top 5 nghề nghiệp cụ thể */
+.result-careers {
+  margin-top: 1.05rem;
+  padding-bottom: 1.05rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.top5-career-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.top5-career-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.56rem 0.72rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.top5-career-item:first-child {
+  background: var(--primary-soft);
+  border-color: #bfdbfe;
+}
+
+.career-rank {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: #e2e8f0;
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.top5-career-item:first-child .career-rank {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.career-name {
+  flex: 1;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+/* Thanh tỉ lệ 4 nhóm nghề */
+.result-ranking {
+  margin-top: 1.05rem;
+}
+
 .prob-list {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.65rem;
 }
 
 .prob-row {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
   font-size: 0.82rem;
-  margin-bottom: 0.22rem;
+  margin-bottom: 0.24rem;
+}
+
+.prob-val {
+  flex-shrink: 0;
+  color: var(--text-primary);
 }
 
 .prob-bar {
-  height: 8px;
+  height: 9px;
   border-radius: 999px;
   background: #e2e8f0;
   overflow: hidden;
@@ -850,79 +969,13 @@ code {
 .prob-fill {
   height: 100%;
   border-radius: 999px;
+  transition: width 0.35s ease;
 }
 
 .prob-fill--n1 { background: var(--n1-color); }
 .prob-fill--n2 { background: var(--n2-color); }
 .prob-fill--n3 { background: var(--n3-color); }
 .prob-fill--n4 { background: var(--n4-color); }
-
-.explain-box {
-  margin-top: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.explain-item {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  padding: 0.75rem;
-}
-
-.explain-title {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 0.4rem;
-}
-
-.model-tag {
-  font-size: 0.7rem;
-  font-weight: 800;
-  padding: 0.12rem 0.45rem;
-  border-radius: 5px;
-  text-transform: uppercase;
-}
-
-.model-tag--id3 {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.model-tag--nb {
-  background: #f3e8ff;
-  color: #6b21a8;
-}
-
-.explain-rule {
-  font-size: 0.81rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.log-odds-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.32rem;
-  font-size: 0.8rem;
-}
-
-.log-odds-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.pos-odds {
-  color: #059669;
-  font-family: Consolas, monospace;
-}
 
 /* ==========================================================================
    7. TAB 2: DỰ ĐOÁN DANH SÁCH BẰNG FILE CSV
@@ -946,7 +999,7 @@ code {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 1.8rem 1.2rem;
+  padding: 2rem 1.2rem;
   border: 2px dashed #93c5fd;
   border-radius: var(--radius-md);
   background: var(--primary-soft);
@@ -992,31 +1045,45 @@ code {
   font-size: 0.78rem;
   color: var(--text-muted);
   margin-top: 0.35rem;
+  word-break: break-word;
+}
+
+.batch-status-msg {
+  margin-top: 0.8rem;
+  padding: 0.62rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .batch-controls {
   margin-top: 1.1rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.8rem;
 }
 
 .batch-actions {
   display: flex;
+  flex-direction: column;
   gap: 0.6rem;
 }
 
 .batch-actions .btn {
-  flex: 1;
+  width: 100%;
 }
 
-/* ==========================================================================
-   8. TAB 3: BẢNG ĐIỀU KHIỂN SỐ LIỆU & BIỂU ĐỒ
-   ========================================================================== */
+.batch-summary-card {
+  animation: fadeSlideIn 0.24s ease;
+}
 
+/* KPI 4 nhóm nghề */
 .kpi-grid {
   display: grid;
-  gap: 0.9rem;
+  gap: 0.85rem;
   margin-bottom: 1.25rem;
 }
 
@@ -1054,45 +1121,7 @@ code {
   color: var(--text-muted);
 }
 
-.kpi-stat-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.kpi-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.kpi-big {
-  font-size: 1.85rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.kpi-big--id3 { color: var(--primary); }
-.kpi-big--nb { color: #7c3aed; }
-.kpi-big--base { color: var(--text-secondary); }
-
-.kpi-foot {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-
-.dashboard-section + .dashboard-section,
-.dashboard-two-col + .dashboard-section {
-  margin-top: 1.25rem;
-}
-
-.dashboard-two-col {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.25rem;
-  margin-top: 1.25rem;
-}
-
+/* Bảng kết quả Batch */
 .table-responsive {
   width: 100%;
   overflow-x: auto;
@@ -1101,23 +1130,25 @@ code {
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
 }
 
 .data-table th,
 .data-table td {
-  padding: 0.72rem 0.85rem;
+  padding: 0.72rem 0.75rem;
   text-align: left;
   border-bottom: 1px solid var(--border-color);
+  vertical-align: top;
 }
 
 .data-table th {
   background: var(--bg-subtle);
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .data-table tbody tr:hover {
@@ -1126,9 +1157,9 @@ code {
 
 .group-pill {
   display: inline-block;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 800;
-  padding: 0.18rem 0.55rem;
+  padding: 0.16rem 0.52rem;
   border-radius: 999px;
 }
 
@@ -1137,53 +1168,42 @@ code {
 .group-pill--n3 { background: var(--n3-soft); color: #6b21a8; }
 .group-pill--n4 { background: var(--n4-soft); color: #065f46; }
 
-.status-badge {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.2rem 0.55rem;
-  border-radius: 6px;
-}
-
-.status-badge--best { background: #dcfce7; color: #166534; }
-.status-badge--good { background: #dbeafe; color: #1e40af; }
-.status-badge--muted { background: #f1f5f9; color: #475569; }
-
-.figure-grid {
+.mini-dist {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.15rem;
+  grid-template-columns: repeat(2, auto);
+  gap: 0.22rem 0.65rem;
+  white-space: nowrap;
 }
 
-.figure-card {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 0.9rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.figure-card--wide {
-  grid-column: span 2;
-}
-
-.figure-card img {
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--radius-sm);
-}
-
-.figure-card figcaption {
-  margin-top: 0.65rem;
-  font-size: 0.83rem;
+.mini-pct {
+  font-size: 0.76rem;
   color: var(--text-secondary);
-  text-align: center;
+}
+
+.mini-pct--top {
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+.career-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  min-width: 210px;
+}
+
+.career-chip-sm {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.15rem 0.48rem;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border: 1px solid #bfdbfe;
 }
 
 /* ==========================================================================
-   9. FOOTER
+   8. FOOTER
    ========================================================================== */
 
 .app-footer {
@@ -1204,7 +1224,7 @@ code {
 }
 
 /* ==========================================================================
-   10. THIẾT KẾ RESPONSIVE CHO TABLET & MOBILE
+   9. THIẾT KẾ RESPONSIVE CHO TABLET & MOBILE
    ========================================================================== */
 
 @media (max-width: 1080px) {
@@ -1217,10 +1237,6 @@ code {
   }
 
   .batch-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .dashboard-two-col {
     grid-template-columns: 1fr;
   }
 }
@@ -1242,14 +1258,6 @@ code {
 
   .kpi-grid--4 {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .figure-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .figure-card--wide {
-    grid-column: span 1;
   }
 }
 
@@ -1275,16 +1283,9 @@ code {
     font-size: 0.62rem;
   }
 
-  .form-footer,
-  .action-buttons,
-  .batch-actions {
-    flex-direction: column;
-    align-items: stretch;
+  .btn-submit-lg {
     width: 100%;
-  }
-
-  .select-wrapper--compact {
-    width: 100%;
+    min-width: 0;
   }
 
   .kpi-grid--4 {

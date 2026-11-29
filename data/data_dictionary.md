@@ -116,3 +116,24 @@ Mô hình **RIASEC** do nhà tâm lý học **John L. Holland** phát triển, p
 | **`N2`** | Kinh doanh - Tài chính - Quản lý | 1.000 | `Chuyên viên kinh doanh` (200), `Chuyên viên phân tích tài chính` (200), `Kế toán viên` (200), `Chuyên viên vận hành` (200), `Chuyên viên logistics` (200) |
 | **`N3`** | Sáng tạo - Truyền thông - Thiết kế | 1.000 | `Thiết kế UI/UX` (200), `Sáng tạo nội dung` (200), `Digital Marketing` (200), `Thiết kế đồ họa` (200), `Dựng phim - Biên tập video` (200) |
 | **`N4`** | Giáo dục – Xã hội – Hỗ trợ con người | 1.000 | `Sư phạm` (200), `Tâm lý học` (200), `Công tác xã hội` (200), `Quản trị nhân lực` (200), `Điều dưỡng` (200) |
+
+
+---
+
+## 6. Tệp CSV mẫu cho giao diện web (`data/template_survey.csv`)
+
+- Gồm đúng **16 cột đặc trưng chuẩn** theo thứ tự ở mục 4.1 → 4.3 (8 năng lực, 6 RIASEC, `Đối tượng công việc`, `Môi trường`); **không** có các cột nhãn `Nghề cụ thể`, `Nhóm nghề`, `Tên nhóm nghề`.
+- Mã hóa **UTF-8 có BOM** (`utf-8-sig`) để Excel hiển thị đúng tiếng Việt; chứa vài dòng ví dụ hợp lệ lấy từ dữ liệu khảo sát.
+- Tải qua API `GET /api/template` (tệp được tạo lại tự động nếu thiếu), sau đó điền hồ sơ và tải lên tại tab dự đoán hàng loạt.
+- Quy tắc hợp lệ: 14 cột Likert là số nguyên `1..5`; 2 cột danh mục phải thuộc danh sách ở mục 4.3.
+
+## 7. Artifact, cache và API báo cáo
+
+| Thành phần | Mô tả |
+|---|---|
+| `models/id3.joblib`, `models/naive_bayes.joblib` | Gói tự chứa: mô hình + bộ tiền xử lý + schema + siêu dữ liệu. Được **nạp sẵn vào bộ nhớ một lần** lúc khởi động Flask (`src/artifacts.py`: `preload_artifacts`, `get_cached_artifact`), không đọc lại đĩa mỗi request. |
+| `reports/metrics/id3_test.json`, `reports/metrics/naive_bayes_test.json` | Chỉ số đánh giá (accuracy, macro P/R/F1, `per_class`) và **ma trận nhầm lẫn** (`confusion_matrix`, `labels`). Được cache theo `mtime`/kích thước (`read_json_cached`), tự đọc lại khi tệp đổi. |
+| `GET /api/reports` | Trả JSON `{reports: {id3|naive_bayes: {metrics, confusion_matrix: {labels, matrix}}}, missing}`; trả `404` nếu không có báo cáo nào. |
+| `GET /api/template` | Tải `template_survey.csv`. |
+| `POST /api/predict` | Nhận JSON 16 đặc trưng (tùy chọn `model`: `id3` / `naive_bayes`), trả nhóm nghề dự đoán, Top-3 và lời giải thích. |
+| `GET /api/health` | Danh sách mô hình đã nạp và lỗi nạp (nếu có). |

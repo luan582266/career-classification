@@ -48,6 +48,12 @@ def valid_survey_df() -> pd.DataFrame:
     return _make_survey_frame()
 
 
+# Fixture cung cấp bảng khảo sát lớn (80 dòng, 20 mỗi nhóm nghề) đủ để chia 5 fold và huấn luyện.
+@pytest.fixture
+def large_survey_df() -> pd.DataFrame:
+    return _make_survey_frame(rows_per_label=20)
+
+
 # Fixture cung cấp DataFrame chỉ gồm 16 cột đặc trưng đầu vào (không kèm nhãn).
 @pytest.fixture
 def sample_student_data(valid_survey_df: pd.DataFrame) -> pd.DataFrame:

@@ -49,6 +49,17 @@ NB_METRICS_PATH: Path = METRICS_DIR / "naive_bayes_test.json"
 COMPARISON_CSV_PATH: Path = METRICS_DIR / "comparison.csv"
 TEST_PREDICTIONS_PATH: Path = PREDICTIONS_DIR / "test_predictions.csv"
 
+REPRODUCIBILITY_REPORT_PATH: Path = METRICS_DIR / "reproducibility.json"
+LATENCY_REPORT_PATH: Path = METRICS_DIR / "latency_benchmark.json"
+
+# Ngưỡng đo thời gian suy luận (Latency benchmark)
+SINGLE_PREDICTION_MAX_MS: float = 50.0   # dự đoán đơn lẻ (tiền xử lý + mô hình) < 50 ms
+BATCH_PREDICTION_MAX_S: float = 2.0      # dự đoán cả tệp 5.000 dòng < 2 giây
+BATCH_BENCHMARK_ROWS: int = 5000
+SINGLE_BENCHMARK_REPEATS: int = 200
+BATCH_BENCHMARK_REPEATS: int = 5
+REPRODUCIBILITY_REPEATS: int = 2         # số lần chạy lại toàn bộ luồng từ dữ liệu raw
+
 # Seed ngẫu nhiên cố định để tái lập kết quả
 RANDOM_SEED: int = 42
 RANDOM_STATE: int = RANDOM_SEED

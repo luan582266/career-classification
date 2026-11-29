@@ -18,6 +18,7 @@ Cung cấp đầy đủ các hàm tính toán chỉ số đánh giá đa lớp:
 from __future__ import annotations
 
 import json
+import re
 import sys
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
@@ -42,6 +43,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 
+from .artifacts import load_model_artifact
 from .config import (
     COMPARISON_CSV_PATH,
     FIGURES_DIR,
@@ -496,9 +498,9 @@ def plot_confusion_matrix(
     cm_arr = np.array(cm, dtype=np.int64)
     class_list = list(labels) if labels is not None else list(TARGET_CLASSES)
 
-    # Nhãn hiển thị kèm tên mô tả nhóm nghề tiếng Việt
+    # Nhãn hiển thị kèm tên mô tả nhóm nghề tiếng Việt (hỗ trợ cả dấu '-' và '–')
     display_labels = [
-        f"{cls}\n({CAREER_GROUP_NAMES.get(cls, cls).split(' - ')[0]})"
+        f"{cls}\n({re.split(r'\s*[-–—]\s*', CAREER_GROUP_NAMES.get(cls, cls), maxsplit=1)[0]})"
         for cls in class_list
     ]
 
@@ -718,17 +720,21 @@ def load_or_split_test_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     return train_df, test_df
 
 
-# Chạy toàn bộ quy trình đánh giá: huấn luyện 3 mô hình (ZeroR, ID3, Naive Bayes), tính metrics, xuất JSON/CSV và vẽ biểu đồ.
-def run_evaluation() -> tuple[pd.DataFrame, dict[str, EvaluationMetrics]]:
-    """Quy trình đánh giá toàn diện các mô hình trên tập kiểm thử độc lập.
+# Chạy toàn bộ quy trình đánh giá: nạp các mô hình đã chọn từ models/*.joblib, huấn luyện Baseline ZeroR, tính metrics, xuất JSON/CSV và vẽ biểu đồ.
+def run_evaluation(
+    id3_model_path: Path | str = ID3_MODEL_PATH,
+    nb_model_path: Path | str = NAIVE_BAYES_MODEL_PATH,
+) -> tuple[pd.DataFrame, dict[str, EvaluationMetrics]]:
+    """Quy trình đánh giá toàn diện các mô hình đã chọn trên tập kiểm thử độc lập.
 
     Thực hiện:
-        1. Chuẩn bị tập Train và Test độc lập.
-        2. Khởi tạo và huấn luyện ID3, Categorical Naive Bayes và Baseline ZeroR.
-        3. Dự đoán nhãn trên tập Test (38 mẫu).
+        1. Tải tập Train và Test độc lập (data/processed/train.csv, test.csv).
+        2. Huấn luyện mô hình Baseline ZeroR trên tập Train và nạp 2 mô hình đã
+           tối ưu & lưu từ bước huấn luyện (models/id3.joblib, models/naive_bayes.joblib).
+        3. Dự đoán nhãn trên tập Test độc lập.
         4. Tính toán toàn bộ chỉ số: Accuracy, Macro Precision, Macro Recall,
            Macro F1 và Weighted F1.
-        5. Xuất các bảng số liệu ra thư mục reports/metrics/:
+        5. Xuất các bảng số liệu ra thư mục reports/metrics/ và reports/predictions/:
            - reports/metrics/id3_test.json
            - reports/metrics/naive_bayes_test.json
            - reports/metrics/comparison.csv
@@ -737,6 +743,10 @@ def run_evaluation() -> tuple[pd.DataFrame, dict[str, EvaluationMetrics]]:
            - reports/figures/model_comparison.png
            - reports/figures/id3_confusion_matrix.png
            - reports/figures/nb_confusion_matrix.png
+
+    Args:
+        id3_model_path: Đường dẫn artifact mô hình ID3 đã huấn luyện.
+        nb_model_path: Đường dẫn artifact mô hình Naive Bayes đã huấn luyện.
 
     Returns:
         Tuple (comparison_dataframe, metrics_dictionary).
@@ -757,15 +767,29 @@ def run_evaluation() -> tuple[pd.DataFrame, dict[str, EvaluationMetrics]]:
     zeror_preds = zeror.predict(X_test)
     zeror_metrics = evaluate_predictions(y_test, zeror_preds, model_name="Baseline (ZeroR)")
 
-    # 2. Cây quyết định ID3
-    id3 = ID3Classifier(feature_order=FEATURES)
-    id3.fit(X_train, y_train)
+    # 2. Cây quyết định ID3 (nạp mô hình đã chọn từ artifact)
+    id3_path = Path(id3_model_path)
+    if not id3_path.is_file():
+        raise FileNotFoundError(
+            f"Không tìm thấy artifact mô hình ID3 tại {id3_path}. "
+            "Hãy chạy `python -m src.train` trước khi đánh giá."
+        )
+    id3_artifact = load_model_artifact(id3_path)
+    id3 = id3_artifact.model
+    print(f"Đã nạp ID3 từ {id3_path} (params={id3_artifact.metadata.get('params')})")
     id3_preds = id3.predict(X_test)
     id3_metrics = evaluate_predictions(y_test, id3_preds, model_name="ID3")
 
-    # 3. Categorical Naive Bayes
-    nb = CategoricalNaiveBayes(feature_order=FEATURES, alpha=1.0)
-    nb.fit(X_train, y_train)
+    # 3. Categorical Naive Bayes (nạp mô hình đã chọn từ artifact)
+    nb_path = Path(nb_model_path)
+    if not nb_path.is_file():
+        raise FileNotFoundError(
+            f"Không tìm thấy artifact mô hình Naive Bayes tại {nb_path}. "
+            "Hãy chạy `python -m src.train` trước khi đánh giá."
+        )
+    nb_artifact = load_model_artifact(nb_path)
+    nb = nb_artifact.model
+    print(f"Đã nạp Naive Bayes từ {nb_path} (params={nb_artifact.metadata.get('params')})")
     nb_preds = nb.predict(X_test)
     nb_metrics = evaluate_predictions(y_test, nb_preds, model_name="Naive Bayes")
 

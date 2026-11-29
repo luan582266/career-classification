@@ -147,7 +147,11 @@ career-classification/
 ├── data/
 │   ├── raw/survey.csv                   # Dữ liệu khảo sát gốc (4.000 bản ghi)
 │   └── processed/                       # Dữ liệu sạch sau tiền xử lý (Train, Val, Test)
-├── models/                              # Lưu trữ preprocessor và mô hình
+├── models/                              # Lưu trữ preprocessor, artifact mô hình và manifest.json
+│   ├── preprocessor.json                # Tham số tiền xử lý đã fit trên tập Train
+│   ├── id3.joblib                       # Artifact mô hình ID3 tốt nhất
+│   ├── naive_bayes.joblib               # Artifact mô hình Categorical Naive Bayes tốt nhất
+│   └── manifest.json                    # Cấu hình huấn luyện, kết quả Grid Search & mô hình được chọn
 ├── reports/
 │   ├── figures/                         # Biểu đồ đánh giá xuất bản (300 DPI)
 │   │   ├── model_comparison.png         # Biểu đồ so sánh Macro F1 giữa ID3, NB và ZeroR
@@ -160,32 +164,164 @@ career-classification/
 │   └── predictions/
 │       └── test_predictions.csv        # Log đối chiếu nhãn thật - nhãn dự đoán 800 mẫu
 ├── src/
+│   ├── config.py                        # Cấu hình đường dẫn, RANDOM_SEED=42, tỷ lệ chia & ngưỡng benchmark
+│   ├── train.py                         # Pipeline huấn luyện từ dữ liệu raw, Grid Search, kiểm tra tái lập & benchmark
 │   ├── id3.py                           # Thuật toán Cây quyết định ID3 (From Scratch)
 │   ├── naive_bayes.py                   # Thuật toán Categorical Naive Bayes (Vectorized)
 │   ├── evaluate.py                      # Module đánh giá, tính metrics và xuất biểu đồ
 │   ├── preprocess.py                    # Tiền xử lý, rời rạc hóa và chia tập dữ liệu
 │   └── schema.py                        # Định nghĩa 16 đặc trưng và nhãn nhóm nghề
 ├── tests/
+│   ├── test_train.py                    # Unit tests cho quy trình huấn luyện & Grid Search
 │   ├── test_evaluate.py                 # Unit tests cho module đánh giá (11 tests)
 │   └── test_naive_bayes.py              # Unit tests cho Naive Bayes (45 tests)
 ├── README.md                            # Báo cáo thực nghiệm & tài liệu dự án
+├── requirements.txt                     # Danh sách thư viện Python cần cài đặt
 └── pytest.ini                           # Cấu hình kiểm thử tự động
 ```
 
 ---
 
-## 6. Hướng Dẫn Tái Lập Kết Quả (Reproducibility)
+## 6. Hướng Dẫn Cài Đặt Môi Trường, Chuẩn Bị Dữ Liệu & Huấn Luyện
 
-### 6.1. Chạy quy trình đánh giá & xuất toàn bộ báo cáo
-Từ thư mục gốc dự án, chạy lệnh:
+### 6.1. Cài đặt môi trường
+
+**Yêu cầu hệ thống:**
+* Python **3.11+** (khuyến nghị **Python 3.13**, đã kiểm thử trên Python 3.13.5).
+* Công cụ quản lý gói `pip` và môi trường ảo `venv`.
+
+**Bước 1 – Tải mã nguồn và di chuyển vào thư mục gốc dự án:**
+```bash
+git clone <url-repository>
+cd career-classification
+```
+
+**Bước 2 – Tạo và kích hoạt môi trường ảo (`venv`):**
+
+*Trên Windows (PowerShell):*
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+```
+
+*Trên Windows (Command Prompt / CMD):*
+```cmd
+python -m venv venv
+venv\Scripts\activate.bat
+```
+
+*Trên Linux / macOS:*
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+**Bước 3 – Cài đặt toàn bộ thư viện phụ thuộc:**
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+Các gói chính trong `requirements.txt` gồm: `pandas`, `numpy`, `scikit-learn` (chỉ dùng cho chia tập phân tầng `StratifiedKFold`), `joblib`, `matplotlib`, `seaborn`, `flask`, `pytest`.
+
+---
+
+### 6.2. Chuẩn bị dữ liệu
+
+1. **Dữ liệu khảo sát gốc (`data/raw/survey.csv`)**:
+   * Đảm bảo tệp `data/raw/survey.csv` nằm đúng đường dẫn cấu hình (`config.RAW_SURVEY_PATH` trong [`src/config.py`](src/config.py)).
+   * Định dạng UTF-8 (có hoặc không có BOM), gồm đủ **16 cột đặc trưng đầu vào** (8 kỹ năng thang 1–5, 6 chỉ số Holland RIASEC thang 1–5, `Đối tượng công việc`, `Môi trường`) và cột nhãn mục tiêu `Nhóm nghề` (`N1`, `N2`, `N3`, `N4`). Xem mô tả chi tiết tại [`data/data_dictionary.md`](data/data_dictionary.md).
+
+2. **Tiền xử lý và chia tập dữ liệu (tự động chạy trong `src.train` hoặc chạy độc lập)**:
+   * Toàn bộ tham số đường dẫn, tỷ lệ chia **60% Train / 20% Validation / 20% Test** và `RANDOM_SEED = 42` được khai báo tập trung tại [`src/config.py`](src/config.py).
+   * Nếu muốn chạy riêng bước tiền xử lý trước khi huấn luyện:
+     ```bash
+     python -m src.preprocess
+     ```
+   * Kết quả sinh ra (fit bộ tiền xử lý **chỉ trên tập Train** để chống rò rỉ dữ liệu):
+     * `data/processed/train.csv` (2.400 mẫu)
+     * `data/processed/validation.csv` (800 mẫu)
+     * `data/processed/test.csv` (800 mẫu – giữ độc lập cho đánh giá cuối)
+     * `models/preprocessor.json` (median, mode và bảng mã hóa danh mục đã fit)
+
+---
+
+### 6.3. Huấn luyện mô hình (`python -m src.train`)
+
+**Chạy toàn bộ luồng huấn luyện từ dữ liệu raw (mặc định với `seed = 42`):**
+```bash
+python -m src.train
+```
+
+Lệnh trên thực hiện trọn gói quy trình tái lập từ `data/raw/survey.csv`:
+1. Cố định seed toàn cục (`RANDOM_SEED = 42`).
+2. Tiền xử lý và chia tập phân tầng 60/20/20 từ `data/raw/survey.csv` ra `data/processed/` và `models/preprocessor.json`.
+3. Chạy **Grid Search** trên tập Train và chấm điểm **Macro F1** trên tập Validation (tuyệt đối không chạm tập Test):
+   * **ID3**: `max_depth` ∈ `[4, 6, None]`, `min_samples_split` ∈ `[2, 5]` (6 cấu hình).
+   * **Categorical Naive Bayes**: `alpha` ∈ `[0.5, 1.0, 2.0]` (3 cấu hình).
+4. Chọn mô hình có Macro F1 trên Validation cao nhất (nếu hòa thì ưu tiên `id3`).
+5. Xuất các artifact vào thư mục `models/`:
+   * `models/id3.joblib` – mô hình ID3 tốt nhất đóng gói kèm `preprocessor`, `schema`, `metadata`.
+   * `models/naive_bayes.joblib` – mô hình Naive Bayes tốt nhất đóng gói kèm `preprocessor`, `schema`, `metadata`.
+   * `models/manifest.json` – siêu dữ liệu huấn luyện, mã băm SHA-256 dữ liệu, toàn bộ bảng điểm Grid Search và mô hình được chọn.
+
+**Các tuỳ chọn dòng lệnh hữu ích của `src.train`:**
+```bash
+# Huấn luyện trực tiếp trên data/processed/ sẵn có (bỏ qua bước tiền xử lý lại từ raw)
+python -m src.train --skip-preprocess
+
+# Chỉ định seed tuỳ chỉnh (mặc định: 42 trong src/config.py)
+python -m src.train --seed 42
+
+# Xem đầy đủ tham số hỗ trợ
+python -m src.train --help
+```
+
+---
+
+### 6.4. Kiểm tra tính tái lập (Reproducibility) & Đo thời gian suy luận (Latency Benchmark)
+
+**1. Kiểm tra tính tái lập 100% từ dữ liệu raw với seed 42:**
+```bash
+python -m src.train --verify-reproducibility
+```
+Lệnh sẽ chạy lại toàn bộ `python -m src.train` từ `data/raw/survey.csv` với `seed = 42` trong các tiến trình Python độc lập (`PYTHONHASHSEED=42`) vào thư mục tạm riêng biệt và kiểm chứng:
+* Mã băm SHA-256 của `train.csv`, `validation.csv`, `test.csv`, `preprocessor.json` trùng khớp **100%**.
+* Toàn bộ chỉ số, bảng Grid Search, ma trận nhầm lẫn, cấu hình được chọn và metadata trong `manifest.json` tái lập chính xác **100%** (so sánh giữa các lần chạy và đối chiếu với `models/manifest.json` đã lưu).
+* Dự đoán của cả `id3.joblib` và `naive_bayes.joblib` trên toàn bộ tập Validation & Test khớp **100%**.
+
+*Kết quả kiểm chứng với `seed = 42`:*
+* Mô hình được chọn trên Validation: **`id3`** (`max_depth=6`, `min_samples_split=5`, Validation Macro F1 = `0.9480`, Naive Bayes `alpha=0.5` đạt `0.9465`).
+* Kết luận: **TÁI LẬP CHÍNH XÁC 100%**.
+
+**2. Đo thời gian suy luận (Latency Benchmark):**
+```bash
+python -m src.train --benchmark
+```
+Kiểm tra tốc độ dự đoán đơn lẻ (**< 50 ms**) và dự đoán cả tệp CSV 5.000 dòng (**< 2 s**) theo các ngưỡng cấu hình trong [`src/config.py`](src/config.py) (cũng có thể chạy gộp `python -m src.train --verify-reproducibility --benchmark`):
+
+| Mô hình | Đơn lẻ – toàn pipeline (`PredictionPipeline.predict`, 200 mẫu) | Đơn lẻ – thuần mô hình (`predict_one`) | Tệp CSV 5.000 dòng (đọc + tiền xử lý + suy luận) | Ngưỡng yêu cầu | Kết quả |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **ID3** | ~42.5 ms (p50) / ~46.8 ms (mean) | ~0.0013 ms | ~0.31 s (~16.300 dòng/s) | Đơn lẻ < 50 ms; 5.000 dòng < 2 s | **ĐẠT** |
+| **Categorical Naive Bayes** | ~41.5 ms (p50) / ~43.8 ms (mean) | ~0.0398 ms | ~0.33 s (~15.400 dòng/s) | Đơn lẻ < 50 ms; 5.000 dòng < 2 s | **ĐẠT** |
+
+---
+
+### 6.5. Đánh giá mô hình, xuất báo cáo & Kiểm thử tự động
+
+**Chạy quy trình đánh giá trên tập Test độc lập & xuất toàn bộ báo cáo:**
 ```bash
 python -m src.evaluate
 ```
-*Hệ thống sẽ tự động nạp tập dữ liệu test độc lập, huấn luyện và đánh giá cả 3 mô hình, in bảng kết quả chi tiết ra màn hình console và cập nhật toàn bộ các file trong thư mục `reports/`.*
+*Hệ thống sẽ tự động nạp tập dữ liệu test độc lập, đánh giá các mô hình, in bảng kết quả chi tiết ra màn hình console và cập nhật toàn bộ các tệp trong thư mục `reports/`.*
 
-### 6.2. Chạy toàn bộ bộ kiểm thử tự động
-Để kiểm tra tính đúng đắn của toàn bộ các thuật toán và hàm tính chỉ số:
+**Chạy ứng dụng Web Flask (dự đoán tương tác):**
+```bash
+python app.py
+```
+
+**Chạy toàn bộ bộ kiểm thử tự động:**
 ```bash
 python -m pytest
 ```
-*(Yêu cầu kết quả: Toàn bộ **170/170 test cases passed 100%**)*.
+*(Yêu cầu kết quả: Toàn bộ test cases passed 100%.)*

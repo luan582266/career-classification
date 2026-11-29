@@ -3,13 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hệ thống Phân loại &amp; Tư vấn Nhóm nghề (ID3 &amp; Naive Bayes)</title>
+  <title>Hệ thống Tư vấn &amp; Định hướng Nghề nghiệp</title>
   <!-- Hỗ trợ cả mở trực tiếp file tĩnh và chạy qua Flask server -->
   <link rel="stylesheet" href="../static/css/style.css">
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-  <!-- ================= NAVIGATION TABS ================= -->
+  <!-- ================= HEADER ================= -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">CN</div>
+        <div class="brand-text">
+          <h1>Hệ thống Tư vấn &amp; Định hướng Nghề nghiệp</h1>
+          <p>Khảo sát năng lực cá nhân, sở thích RIASEC và gợi ý <strong>Top 5 nghề nghiệp phù hợp</strong></p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="meta-pill">16 tiêu chí đánh giá</span>
+        <span class="meta-pill">4 nhóm nghề (N1–N4) &bull; 21 nghề cụ thể</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= NAVIGATION TABS (2 TABS 50/50) ================= -->
   <div class="nav-bar">
     <div class="container">
       <nav class="tab-nav" role="tablist" aria-label="Chế độ sử dụng hệ thống">
@@ -25,7 +42,7 @@
           <span class="tab-step">01</span>
           <span class="tab-label">
             <strong>Khảo sát trắc nghiệm cá nhân</strong>
-            <small>Đánh giá 14 câu Likert &amp; 2 định hướng</small>
+            <small>Đánh giá 14 câu Likert &amp; 2 định hướng công việc</small>
           </span>
         </button>
 
@@ -41,23 +58,7 @@
           <span class="tab-step">02</span>
           <span class="tab-label">
             <strong>Dự đoán danh sách bằng file CSV</strong>
-            <small>Tải tệp khảo sát &amp; xuất báo cáo hàng loạt</small>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          class="tab-btn"
-          role="tab"
-          id="tab-btn-dashboard"
-          aria-selected="false"
-          aria-controls="panel-dashboard"
-          data-tab-target="panel-dashboard"
-        >
-          <span class="tab-step">03</span>
-          <span class="tab-label">
-            <strong>Bảng điều khiển báo cáo số liệu</strong>
-            <small>So sánh ID3, Naive Bayes &amp; Confusion Matrix</small>
+            <small>Tải tệp khảo sát &amp; nhận kết quả gợi ý hàng loạt</small>
           </span>
         </button>
       </nav>
@@ -90,7 +91,15 @@
         </div>
       </div>
 
-      <form id="survey-form" class="survey-layout" novalidate>
+      <form
+        id="survey-form"
+        class="survey-layout"
+        data-inference-models="id3,naive_bayes"
+        novalidate
+      >
+        <!-- Mặc định luôn sử dụng đồng thời cả 2 thuật toán (id3 + naive_bayes), ẩn khỏi giao diện -->
+        <input type="hidden" id="survey-model-mode" name="model" value="both">
+
         <div class="survey-questions">
 
           <!-- PHẦN A: 8 CÂU HỎI KỸ NĂNG & NĂNG LỰC (LIKERT 1-5) -->
@@ -271,7 +280,7 @@
                 <div class="question-info">
                   <span class="q-index q-index--riasec">R</span>
                   <div>
-                    <label class="q-title">RIASEC — Thực hành / Kỹ thuật (<code>RIASEC_R_Thuc_hanh</code>)</label>
+                    <label class="q-title">Thực hành / Kỹ thuật</label>
                     <p class="q-desc">Làm việc trực tiếp với công cụ, máy móc, thiết bị, phần cứng hoặc vận hành thực tế.</p>
                   </div>
                 </div>
@@ -289,7 +298,7 @@
                 <div class="question-info">
                   <span class="q-index q-index--riasec">I</span>
                   <div>
-                    <label class="q-title">RIASEC — Nghiên cứu / Phân tích (<code>RIASEC_I_Nghien_cuu</code>)</label>
+                    <label class="q-title">Nghiên cứu / Phân tích</label>
                     <p class="q-desc">Tìm tòi, suy luận logic, lập trình thuật toán, phân tích dữ liệu và giải quyết bài toán phức tạp.</p>
                   </div>
                 </div>
@@ -307,7 +316,7 @@
                 <div class="question-info">
                   <span class="q-index q-index--riasec">A</span>
                   <div>
-                    <label class="q-title">RIASEC — Nghệ thuật / Sáng tạo (<code>RIASEC_A_Nghe_thuat</code>)</label>
+                    <label class="q-title">Nghệ thuật / Sáng tạo</label>
                     <p class="q-desc">Thiết kế UI/UX, đồ họa, dựng phim, sáng tác nội dung số và biểu đạt ý tưởng độc đáo.</p>
                   </div>
                 </div>
@@ -325,7 +334,7 @@
                 <div class="question-info">
                   <span class="q-index q-index--riasec">S</span>
                   <div>
-                    <label class="q-title">RIASEC — Xã hội / Hỗ trợ cộng đồng (<code>RIASEC_S_Xa_hoi</code>)</label>
+                    <label class="q-title">Xã hội / Hỗ trợ cộng đồng</label>
                     <p class="q-desc">Giảng dạy, tư vấn tâm lý, phát triển nhân sự, chăm sóc sức khỏe và giúp đỡ con người.</p>
                   </div>
                 </div>
@@ -343,7 +352,7 @@
                 <div class="question-info">
                   <span class="q-index q-index--riasec">E</span>
                   <div>
-                    <label class="q-title">RIASEC — Thuyết phục / Quản lý (<code>RIASEC_E_Thuyet_phuc</code>)</label>
+                    <label class="q-title">Thuyết phục / Quản lý</label>
                     <p class="q-desc">Dẫn dắt, đàm phán, kinh doanh, truyền thông thương hiệu và hướng tới mục tiêu kết quả.</p>
                   </div>
                 </div>
@@ -361,7 +370,7 @@
                 <div class="question-info">
                   <span class="q-index q-index--riasec">C</span>
                   <div>
-                    <label class="q-title">RIASEC — Quy củ / Nghiệp vụ (<code>RIASEC_C_Quy_cu</code>)</label>
+                    <label class="q-title">Quy củ / Nghiệp vụ</label>
                     <p class="q-desc">Làm việc có kế hoạch, tuân thủ quy trình, kiểm soát chất lượng, sổ sách và số liệu chính xác.</p>
                   </div>
                 </div>
@@ -449,87 +458,61 @@
               </div>
             </div>
 
-            <!-- CẤU HÌNH MÔ HÌNH & NÚT SUBMIT -->
-            <div class="form-footer">
-              <div class="model-selector">
-                <label for="select-model" class="field-label-inline">Mô hình suy luận:</label>
-                <div class="select-wrapper select-wrapper--compact">
-                  <select id="select-model" name="model" class="custom-select">
-                    <option value="both" selected>So sánh cả ID3 &amp; Naive Bayes</option>
-                    <option value="id3">Cây quyết định ID3 (Decision Tree)</option>
-                    <option value="naive_bayes">Categorical Naive Bayes (Laplace α=1.0)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="action-buttons">
-                <button type="reset" id="btn-reset-survey" class="btn btn-secondary">Đặt lại mặc định</button>
-                <button type="submit" id="btn-submit-survey" class="btn btn-primary">
-                  <span>Phân tích &amp; Dự đoán Nhóm nghề</span>
-                </button>
-              </div>
+            <!-- CUỐI BÀI TEST: CHỈ ĐỂ NÚT PHÂN TÍCH VÀ DỰ ĐOÁN NGHỀ NGHIỆP -->
+            <div class="form-footer form-footer--single">
+              <button type="submit" id="btn-submit-survey" class="btn btn-primary btn-submit-lg">
+                <span>Phân tích và dự đoán nghề nghiệp</span>
+              </button>
             </div>
           </div>
         </div>
 
-        <!-- CỘT PHẢI: KẾT QUẢ DỰ ĐOÁN & GIẢI THÍCH MÔ HÌNH -->
+        <!-- CỘT PHẢI: KẾT QUẢ PHÂN TÍCH DỰ ĐOÁN (CHỈ HIỆN SAU KHI ẤN NÚT) -->
         <aside class="survey-sidebar" aria-live="polite">
-          <div class="card result-card" id="survey-result-card">
+          <!-- Trạng thái chờ ban đầu -->
+          <div class="card result-empty-card" id="survey-result-empty">
+            <div class="empty-illustration" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="6" y="8" width="36" height="32" rx="6" stroke="currentColor" stroke-width="2.5"/>
+                <path d="M14 20H34M14 28H26" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="34" cy="30" r="6" fill="#eff6ff" stroke="currentColor" stroke-width="2.5"/>
+                <path d="M32 30L33.5 31.5L36.5 28.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h3>Kết quả phân tích nghề nghiệp</h3>
+            <p>Hoàn thành bài khảo sát 3 phần bên trái rồi nhấn nút <strong>Phân tích và dự đoán nghề nghiệp</strong> để nhận kết quả gợi ý.</p>
+            <ul class="empty-checklist">
+              <li>Top 5 nghề nghiệp cụ thể phù hợp nhất</li>
+              <li>Tỉ lệ phần trăm tương thích của 4 nhóm nghề (N1–N4)</li>
+            </ul>
+          </div>
+
+          <!-- Khung kết quả thực tế (ẩn mặc định, chỉ hiện sau khi bấm nút) -->
+          <div class="card result-card" id="survey-result-content" hidden>
             <div class="result-header">
-              <span class="result-badge" id="result-group-code">N1</span>
-              <div>
-                <span class="result-sub">Kết quả gợi ý phù hợp nhất</span>
+              <span class="result-badge result-badge--n1" id="result-group-code">N1</span>
+              <div class="result-header-text">
+                <span class="result-sub">Nhóm nghề phù hợp nhất</span>
                 <h3 id="result-group-name">Công nghệ - Kỹ thuật - Phân tích</h3>
               </div>
+              <div class="result-top-score" id="result-top-percent">0.0%</div>
             </div>
 
+            <!-- TOP 5 NGHỀ NGHIỆP CỤ THỂ -->
             <div class="result-careers">
-              <span class="block-label">Nghề nghiệp cụ thể tiêu biểu:</span>
-              <div class="career-tags" id="result-career-tags">
-                <span class="career-tag">Lập trình viên</span>
-                <span class="career-tag">Chuyên viên phân tích dữ liệu</span>
-                <span class="career-tag">Kiểm thử phần mềm</span>
-                <span class="career-tag">Kỹ sư tự động hóa</span>
+              <div class="block-header">
+                <span class="block-label">Top 5 nghề nghiệp cụ thể phù hợp</span>
               </div>
+              <ol class="top5-career-list" id="result-top5-list"></ol>
             </div>
 
-            <!-- Xếp hạng xác suất / phân bố nhóm nghề -->
+            <!-- TỈ LỆ PHẦN TRĂM CỦA 4 NHÓM NGHỀ -->
             <div class="result-ranking">
               <div class="block-header">
-                <span class="block-label">Xếp hạng mức độ phù hợp (Top 4)</span>
-                <span class="prob-kind-tag" id="result-prob-kind">Posterior / Node Freq</span>
+                <span class="block-label">Tỉ lệ phù hợp theo 4 nhóm nghề</span>
+                <span class="prob-kind-tag">100% tổng</span>
               </div>
-
-              <div class="prob-list" id="result-prob-list">
-                <div class="prob-item">
-                  <div class="prob-row">
-                    <span><strong>N1</strong> &bull; Công nghệ - Kỹ thuật - Phân tích</span>
-                    <strong class="prob-val">96.4%</strong>
-                  </div>
-                  <div class="prob-bar"><div class="prob-fill prob-fill--n1" style="width: 96.4%"></div></div>
-                </div>
-                <div class="prob-item">
-                  <div class="prob-row">
-                    <span><strong>N2</strong> &bull; Kinh doanh - Tài chính - Quản lý</span>
-                    <strong class="prob-val">2.1%</strong>
-                  </div>
-                  <div class="prob-bar"><div class="prob-fill prob-fill--n2" style="width: 2.1%"></div></div>
-                </div>
-                <div class="prob-item">
-                  <div class="prob-row">
-                    <span><strong>N3</strong> &bull; Sáng tạo - Truyền thông - Thiết kế</span>
-                    <strong class="prob-val">0.9%</strong>
-                  </div>
-                  <div class="prob-bar"><div class="prob-fill prob-fill--n3" style="width: 0.9%"></div></div>
-                </div>
-                <div class="prob-item">
-                  <div class="prob-row">
-                    <span><strong>N4</strong> &bull; Giáo dục – Xã hội – Hỗ trợ con người</span>
-                    <strong class="prob-val">0.6%</strong>
-                  </div>
-                  <div class="prob-bar"><div class="prob-fill prob-fill--n4" style="width: 0.6%"></div></div>
-                </div>
-              </div>
+              <div class="prob-list" id="result-prob-list"></div>
             </div>
           </div>
         </aside>
@@ -548,363 +531,110 @@
     >
       <div class="panel-intro">
         <div>
-          <h2>Dự đoán Nhóm nghề Hàng loạt bằng File CSV</h2>
-          <p>Tải lên tệp CSV chứa danh sách khảo sát (mã hóa <code>UTF-8</code> hoặc <code>UTF-8 BOM</code>, gồm đủ 16 cột đặc trưng theo <code>schema.py</code>).</p>
+          <h2>Dự đoán Nghề nghiệp Hàng loạt bằng File CSV</h2>
+          <p>Tải lên tệp CSV chứa danh sách hồ sơ khảo sát (16 cột đặc trưng) và nhấn nút dự đoán để nhận kết quả <strong>Top 5 nghề nghiệp cụ thể</strong> và <strong>tỉ lệ 4 nhóm nghề</strong> cho từng hồ sơ.</p>
         </div>
       </div>
 
       <div class="batch-grid">
         <!-- Khu vực tải file CSV -->
         <div class="card batch-upload-card">
-          <h3>1. Chọn tệp CSV &amp; Cấu hình</h3>
-          <form id="batch-form" novalidate>
+          <h3>1. Chọn tệp CSV đầu vào</h3>
+          <form
+            id="batch-form"
+            data-inference-models="id3,naive_bayes"
+            novalidate
+          >
+            <!-- Mặc định chạy đồng thời cả 2 thuật toán, không hiển thị lên giao diện -->
+            <input type="hidden" id="batch-model-mode" name="model" value="both">
+
             <label for="csv-file-input" class="dropzone" id="csv-dropzone">
               <input type="file" id="csv-file-input" name="file" accept=".csv,text/csv" required>
               <div class="dropzone-icon" aria-hidden="true">CSV</div>
               <p class="dropzone-title">Kéo thả tệp CSV vào đây hoặc <span>nhấn để chọn tệp</span></p>
-              <p class="dropzone-hint" id="selected-file-name">Hỗ trợ UTF-8 / UTF-8 BOM &bull; Kiểm tra trùng cột &amp; tự động điền khuyết theo tập Train</p>
+              <p class="dropzone-hint" id="selected-file-name">Hỗ trợ UTF-8 / UTF-8 BOM &bull; Gồm 16 cột khảo sát tiêu chuẩn</p>
             </label>
 
-            <div class="batch-controls">
-              <div class="field-group">
-                <label for="batch-model-select" class="field-label">Thuật toán phân loại</label>
-                <div class="select-wrapper">
-                  <select id="batch-model-select" name="model" class="custom-select">
-                    <option value="id3" selected>Cây quyết định ID3 (Decision Tree)</option>
-                    <option value="naive_bayes">Categorical Naive Bayes</option>
-                    <option value="both">Chạy song song cả 2 mô hình</option>
-                  </select>
-                </div>
-              </div>
+            <div class="batch-status-msg" id="batch-error-msg" role="alert" hidden></div>
 
+            <div class="batch-controls">
               <div class="batch-actions">
                 <button type="button" id="btn-download-sample-csv" class="btn btn-secondary">Tải CSV mẫu</button>
-                <button type="submit" id="btn-run-batch" class="btn btn-primary">Chạy Dự đoán Danh sách</button>
+                <button type="submit" id="btn-run-batch" class="btn btn-primary">Phân tích và dự đoán danh sách</button>
               </div>
             </div>
           </form>
         </div>
 
-        <!-- Thống kê nhanh kết quả Batch -->
-        <div class="card batch-summary-card">
-          <div class="section-header">
-            <div>
-              <h3>2. Thống kê Phân bố Kết quả Dự đoán</h3>
-              <p>Tổng hợp số lượng hồ sơ theo từng nhóm nghề <code>N1</code>–<code>N4</code>.</p>
+        <!-- Khu vực hiển thị kết quả Batch (chỉ hiện sau khi ấn nút dự đoán) -->
+        <div class="batch-output-column" aria-live="polite">
+          <!-- Trạng thái chờ ban đầu -->
+          <div class="card result-empty-card result-empty-card--wide" id="batch-result-empty">
+            <div class="empty-illustration" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="6" y="10" width="36" height="28" rx="6" stroke="currentColor" stroke-width="2.5"/>
+                <path d="M6 19H42M16 19V38M29 19V38" stroke="currentColor" stroke-width="2.2"/>
+              </svg>
             </div>
-            <button type="button" id="btn-export-batch-csv" class="btn btn-chip">Xuất kết quả (.CSV)</button>
+            <h3>Chưa có kết quả phân tích danh sách</h3>
+            <p>Chọn tệp CSV ở khung bên trái (hoặc tải tệp CSV mẫu để thử nghiệm) rồi nhấn <strong>Phân tích và dự đoán danh sách</strong> để xem kết quả.</p>
+            <ul class="empty-checklist">
+              <li>Thống kê tỉ lệ phân bố 4 nhóm nghề (N1–N4) của toàn bộ danh sách</li>
+              <li>Bảng chi tiết từng hồ sơ gồm tỉ lệ 4 nhóm nghề và Top 5 nghề nghiệp cụ thể</li>
+            </ul>
           </div>
 
-          <div class="kpi-grid kpi-grid--4" id="batch-kpi-grid">
-            <div class="kpi-box kpi-box--n1">
-              <span class="kpi-code">N1 &bull; Công nghệ</span>
-              <strong class="kpi-num" id="batch-count-n1">10</strong>
-              <small class="kpi-pct">26.3% tổng hồ sơ</small>
+          <!-- Kết quả Batch (ẩn mặc định, chỉ hiện sau khi bấm nút) -->
+          <div class="card batch-summary-card" id="batch-result-content" hidden>
+            <div class="section-header">
+              <div>
+                <h3>2. Kết quả Phân tích &amp; Dự đoán Danh sách</h3>
+                <p>Tổng số hồ sơ đã phân tích: <strong id="batch-total-count">0</strong> hồ sơ.</p>
+              </div>
+              <button type="button" id="btn-export-batch-csv" class="btn btn-chip">Xuất kết quả (.CSV)</button>
             </div>
-            <div class="kpi-box kpi-box--n2">
-              <span class="kpi-code">N2 &bull; Kinh doanh</span>
-              <strong class="kpi-num" id="batch-count-n2">10</strong>
-              <small class="kpi-pct">26.3% tổng hồ sơ</small>
+
+            <!-- Tỉ lệ phân bố 4 nhóm nghề -->
+            <div class="kpi-grid kpi-grid--4" id="batch-kpi-grid">
+              <div class="kpi-box kpi-box--n1">
+                <span class="kpi-code">N1 &bull; Công nghệ</span>
+                <strong class="kpi-num" id="batch-count-n1">0</strong>
+                <small class="kpi-pct" id="batch-pct-n1">0.0% tổng hồ sơ</small>
+              </div>
+              <div class="kpi-box kpi-box--n2">
+                <span class="kpi-code">N2 &bull; Kinh doanh</span>
+                <strong class="kpi-num" id="batch-count-n2">0</strong>
+                <small class="kpi-pct" id="batch-pct-n2">0.0% tổng hồ sơ</small>
+              </div>
+              <div class="kpi-box kpi-box--n3">
+                <span class="kpi-code">N3 &bull; Sáng tạo</span>
+                <strong class="kpi-num" id="batch-count-n3">0</strong>
+                <small class="kpi-pct" id="batch-pct-n3">0.0% tổng hồ sơ</small>
+              </div>
+              <div class="kpi-box kpi-box--n4">
+                <span class="kpi-code">N4 &bull; Xã hội</span>
+                <strong class="kpi-num" id="batch-count-n4">0</strong>
+                <small class="kpi-pct" id="batch-pct-n4">0.0% tổng hồ sơ</small>
+              </div>
             </div>
-            <div class="kpi-box kpi-box--n3">
-              <span class="kpi-code">N3 &bull; Sáng tạo</span>
-              <strong class="kpi-num" id="batch-count-n3">8</strong>
-              <small class="kpi-pct">21.1% tổng hồ sơ</small>
-            </div>
-            <div class="kpi-box kpi-box--n4">
-              <span class="kpi-code">N4 &bull; Xã hội</span>
-              <strong class="kpi-num" id="batch-count-n4">10</strong>
-              <small class="kpi-pct">26.3% tổng hồ sơ</small>
-            </div>
-          </div>
 
-          <!-- Bảng kết quả từng bản ghi -->
-          <div class="table-responsive">
-            <table class="data-table" id="batch-result-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Đối tượng công việc</th>
-                  <th>Môi trường</th>
-                  <th>Dự đoán ID3</th>
-                  <th>Dự đoán Naive Bayes</th>
-                  <th>Tên nhóm nghề</th>
-                  <th>Độ tin cậy</th>
-                </tr>
-              </thead>
-              <tbody id="batch-result-tbody">
-                <tr>
-                  <td>1</td>
-                  <td>Phần mềm</td>
-                  <td>Phân tích chuyên sâu</td>
-                  <td><span class="group-pill group-pill--n1">N1</span></td>
-                  <td><span class="group-pill group-pill--n1">N1</span></td>
-                  <td>Công nghệ - Kỹ thuật - Phân tích</td>
-                  <td><strong>98.2%</strong></td>
-                </tr>
-                <tr>
-                  <td>2</td>
-                  <td>Tài chính - số liệu</td>
-                  <td>Cạnh tranh - mục tiêu</td>
-                  <td><span class="group-pill group-pill--n2">N2</span></td>
-                  <td><span class="group-pill group-pill--n2">N2</span></td>
-                  <td>Kinh doanh - Tài chính - Quản lý</td>
-                  <td><strong>94.5%</strong></td>
-                </tr>
-                <tr>
-                  <td>3</td>
-                  <td>Sản phẩm số - Giao diện</td>
-                  <td>Linh hoạt - sáng tạo</td>
-                  <td><span class="group-pill group-pill--n3">N3</span></td>
-                  <td><span class="group-pill group-pill--n3">N3</span></td>
-                  <td>Sáng tạo - Truyền thông - Thiết kế</td>
-                  <td><strong>96.8%</strong></td>
-                </tr>
-                <tr>
-                  <td>4</td>
-                  <td>Học sinh - sinh viên</td>
-                  <td>Tương tác - hợp tác</td>
-                  <td><span class="group-pill group-pill--n4">N4</span></td>
-                  <td><span class="group-pill group-pill--n4">N4</span></td>
-                  <td>Giáo dục – Xã hội – Hỗ trợ con người</td>
-                  <td><strong>97.1%</strong></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============================================================
-         TAB 3: BẢNG ĐIỀU KHIỂN XEM BÁO CÁO SỐ LIỆU
-         ============================================================ -->
-    <section
-      id="panel-dashboard"
-      class="tab-panel"
-      role="tabpanel"
-      aria-labelledby="tab-btn-dashboard"
-      hidden
-    >
-      <div class="panel-intro">
-        <div>
-          <h2>Bảng Điều khiển Đánh giá &amp; So sánh Mô hình Học máy</h2>
-          <p>Tổng hợp số liệu thực nghiệm trên tập kiểm thử từ <code>reports/metrics/</code> và biểu đồ đánh giá trong <code>reports/figures/</code>.</p>
-        </div>
-        <div class="quick-actions">
-          <span class="meta-pill">Chia tập: StratifiedKFold (60% / 20% / 20%)</span>
-          <span class="meta-pill">Rời rạc hóa: low (&le;2) &bull; medium (=3) &bull; high (&ge;4)</span>
-        </div>
-      </div>
-
-      <!-- Hàng thẻ KPI tổng quan -->
-      <div class="kpi-grid kpi-grid--4 dashboard-kpis">
-        <div class="card kpi-stat-card">
-          <span class="kpi-label">Accuracy (Cây quyết định ID3)</span>
-          <strong class="kpi-big kpi-big--id3" id="metric-id3-acc">100.0%</strong>
-          <span class="kpi-foot">Macro F1: <strong>1.0000</strong> &bull; Đa nhánh</span>
-        </div>
-        <div class="card kpi-stat-card">
-          <span class="kpi-label">Accuracy (Categorical Naive Bayes)</span>
-          <strong class="kpi-big kpi-big--nb" id="metric-nb-acc">94.74%</strong>
-          <span class="kpi-foot">Macro F1: <strong>0.9495</strong> &bull; Laplace &alpha;=1.0</span>
-        </div>
-        <div class="card kpi-stat-card">
-          <span class="kpi-label">Baseline (ZeroR Majority)</span>
-          <strong class="kpi-big kpi-big--base" id="metric-base-acc">26.32%</strong>
-          <span class="kpi-foot">Macro F1: <strong>0.1042</strong> &bull; Mốc tham chiếu</span>
-        </div>
-        <div class="card kpi-stat-card">
-          <span class="kpi-label">Quy mô Tập dữ liệu Khảo sát</span>
-          <strong class="kpi-big">4.000</strong>
-          <span class="kpi-foot">Train: 2.400 &bull; Val: 800 &bull; Test: 800</span>
-        </div>
-      </div>
-
-      <!-- Bảng so sánh 3 mô hình -->
-      <div class="card dashboard-section">
-        <div class="section-header">
-          <div>
-            <span class="section-tag">Bảng tổng hợp chỉ số (reports/metrics/comparison.csv)</span>
-            <h3>So sánh Hiệu năng Toàn cục giữa các Mô hình</h3>
-          </div>
-        </div>
-
-        <div class="table-responsive">
-          <table class="data-table" id="model-comparison-table">
-            <thead>
-              <tr>
-                <th>Mô hình phân loại</th>
-                <th>Accuracy</th>
-                <th>Macro Precision</th>
-                <th>Macro Recall</th>
-                <th>Macro F1-Score</th>
-                <th>Weighted F1-Score</th>
-                <th>Đánh giá</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Cây quyết định ID3 (Multiway Split)</strong></td>
-                <td><strong>1.0000 (100%)</strong></td>
-                <td>1.0000</td>
-                <td>1.0000</td>
-                <td><strong>1.0000</strong></td>
-                <td>1.0000</td>
-                <td><span class="status-badge status-badge--best">Tốt nhất</span></td>
-              </tr>
-              <tr>
-                <td><strong>Categorical Naive Bayes (Laplace &alpha;=1.0)</strong></td>
-                <td><strong>0.9474 (94.74%)</strong></td>
-                <td>0.9583</td>
-                <td>0.9500</td>
-                <td><strong>0.9495</strong></td>
-                <td>0.9468</td>
-                <td><span class="status-badge status-badge--good">Độ ổn định cao</span></td>
-              </tr>
-              <tr>
-                <td>Baseline (ZeroR — Majority Class)</td>
-                <td>0.2632 (26.32%)</td>
-                <td>0.0658</td>
-                <td>0.2500</td>
-                <td>0.1042</td>
-                <td>0.1096</td>
-                <td><span class="status-badge status-badge--muted">Chuẩn cơ sở</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Chi tiết theo từng lớp N1-N4 của 2 mô hình -->
-      <div class="dashboard-two-col">
-        <div class="card dashboard-section">
-          <div class="section-header">
-            <div>
-              <span class="section-tag">reports/metrics/id3_test.json</span>
-              <h3>Chi tiết theo Nhóm nghề — Cây quyết định ID3</h3>
+            <!-- Bảng kết quả từng bản ghi -->
+            <div class="table-responsive">
+              <table class="data-table" id="batch-result-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Đối tượng công việc</th>
+                    <th>Môi trường</th>
+                    <th>Nhóm nghề phù hợp</th>
+                    <th>Tỉ lệ 4 nhóm nghề (N1–N4)</th>
+                    <th>Top 5 nghề nghiệp gợi ý</th>
+                  </tr>
+                </thead>
+                <tbody id="batch-result-tbody"></tbody>
+              </table>
             </div>
           </div>
-          <div class="table-responsive">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Mã nhóm</th>
-                  <th>Tên nhóm nghề</th>
-                  <th>Precision</th>
-                  <th>Recall</th>
-                  <th>F1-Score</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><span class="group-pill group-pill--n1">N1</span></td>
-                  <td>Công nghệ - Kỹ thuật - Phân tích</td>
-                  <td>1.0000</td>
-                  <td>1.0000</td>
-                  <td><strong>1.0000</strong></td>
-                </tr>
-                <tr>
-                  <td><span class="group-pill group-pill--n2">N2</span></td>
-                  <td>Kinh doanh - Tài chính - Quản lý</td>
-                  <td>1.0000</td>
-                  <td>1.0000</td>
-                  <td><strong>1.0000</strong></td>
-                </tr>
-                <tr>
-                  <td><span class="group-pill group-pill--n3">N3</span></td>
-                  <td>Sáng tạo - Truyền thông - Thiết kế</td>
-                  <td>1.0000</td>
-                  <td>1.0000</td>
-                  <td><strong>1.0000</strong></td>
-                </tr>
-                <tr>
-                  <td><span class="group-pill group-pill--n4">N4</span></td>
-                  <td>Giáo dục – Xã hội – Hỗ trợ con người</td>
-                  <td>1.0000</td>
-                  <td>1.0000</td>
-                  <td><strong>1.0000</strong></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card dashboard-section">
-          <div class="section-header">
-            <div>
-              <span class="section-tag">reports/metrics/naive_bayes_test.json</span>
-              <h3>Chi tiết theo Nhóm nghề — Categorical Naive Bayes</h3>
-            </div>
-          </div>
-          <div class="table-responsive">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Mã nhóm</th>
-                  <th>Tên nhóm nghề</th>
-                  <th>Precision</th>
-                  <th>Recall</th>
-                  <th>F1-Score</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><span class="group-pill group-pill--n1">N1</span></td>
-                  <td>Công nghệ - Kỹ thuật - Phân tích</td>
-                  <td>0.8333</td>
-                  <td>1.0000</td>
-                  <td><strong>0.9091</strong></td>
-                </tr>
-                <tr>
-                  <td><span class="group-pill group-pill--n2">N2</span></td>
-                  <td>Kinh doanh - Tài chính - Quản lý</td>
-                  <td>1.0000</td>
-                  <td>0.8000</td>
-                  <td><strong>0.8889</strong></td>
-                </tr>
-                <tr>
-                  <td><span class="group-pill group-pill--n3">N3</span></td>
-                  <td>Sáng tạo - Truyền thông - Thiết kế</td>
-                  <td>1.0000</td>
-                  <td>1.0000</td>
-                  <td><strong>1.0000</strong></td>
-                </tr>
-                <tr>
-                  <td><span class="group-pill group-pill--n4">N4</span></td>
-                  <td>Giáo dục – Xã hội – Hỗ trợ con người</td>
-                  <td>1.0000</td>
-                  <td>1.0000</td>
-                  <td><strong>1.0000</strong></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- Biểu đồ trực quan từ reports/figures/ -->
-      <div class="card dashboard-section">
-        <div class="section-header">
-          <div>
-            <span class="section-tag">Trực quan hóa kết quả thực nghiệm (reports/figures/)</span>
-            <h3>Biểu đồ Ma trận Nhầm lẫn (Confusion Matrix) &amp; So sánh Mô hình</h3>
-          </div>
-        </div>
-
-        <div class="figure-grid">
-          <figure class="figure-card">
-            <img src="../../reports/figures/id3_confusion_matrix.png" onerror="this.onerror=null;this.src='/reports/figures/id3_confusion_matrix.png';" alt="Ma trận nhầm lẫn của mô hình ID3">
-            <figcaption><strong>Hình 1:</strong> Ma trận nhầm lẫn (Confusion Matrix) — Cây quyết định ID3</figcaption>
-          </figure>
-          <figure class="figure-card">
-            <img src="../../reports/figures/nb_confusion_matrix.png" onerror="this.onerror=null;this.src='/reports/figures/nb_confusion_matrix.png';" alt="Ma trận nhầm lẫn của mô hình Naive Bayes">
-            <figcaption><strong>Hình 2:</strong> Ma trận nhầm lẫn (Confusion Matrix) — Categorical Naive Bayes</figcaption>
-          </figure>
-          <figure class="figure-card figure-card--wide">
-            <img src="../../reports/figures/model_comparison.png" onerror="this.onerror=null;this.src='/reports/figures/model_comparison.png';" alt="Biểu đồ so sánh các chỉ số giữa ID3, Naive Bayes và Baseline">
-            <figcaption><strong>Hình 3:</strong> So sánh Accuracy và Macro F1-Score giữa ID3, Naive Bayes và Baseline (ZeroR)</figcaption>
-          </figure>
         </div>
       </div>
     </section>
@@ -914,21 +644,166 @@
   <!-- ================= FOOTER ================= -->
   <footer class="app-footer">
     <div class="container footer-inner">
-      <p>Đồ án Trí tuệ Nhân tạo &bull; Phân loại Nhóm nghề bằng <strong>ID3 Decision Tree</strong> &amp; <strong>Categorical Naive Bayes</strong></p>
-      <p>Bộ dữ liệu: <code>data/raw/survey.csv</code> (16 đặc trưng đầu vào &bull; 4 nhóm nghề N1–N4)</p>
+      <span>Hệ thống Tư vấn &amp; Định hướng Nghề nghiệp</span>
+      <span>16 tiêu chí đánh giá &bull; 4 nhóm nghề (N1–N4) &bull; 21 nghề nghiệp cụ thể</span>
     </div>
   </footer>
 
-  <!-- Script chuyển tab và điền mẫu cơ bản (tương thích với main.js khi tích hợp API) -->
+  <!-- Script điều khiển giao diện (tương thích hoàn toàn với main.js khi tích hợp API) -->
   <script src="../static/js/main.js" defer></script>
   <script src="/static/js/main.js" defer></script>
   <script>
     (function () {
-      // Khởi tạo chức năng chuyển đổi qua lại giữa 3 tab chính (Khảo sát, CSV hàng loạt, Bảng điều khiển).
+      // Cấu hình mặc định chạy đồng thời cả 2 thuật toán (không hiển thị lên giao diện)
+      window.CAREER_APP_CONFIG = {
+        defaultModel: 'both',
+        models: ['id3', 'naive_bayes']
+      };
+
+      var GROUP_NAMES = {
+        N1: 'Công nghệ - Kỹ thuật - Phân tích',
+        N2: 'Kinh doanh - Tài chính - Quản lý',
+        N3: 'Sáng tạo - Truyền thông - Thiết kế',
+        N4: 'Giáo dục – Xã hội – Hỗ trợ con người'
+      };
+
+      var SHORT_NAMES = {
+        N1: 'Công nghệ - Kỹ thuật',
+        N2: 'Kinh doanh - Tài chính',
+        N3: 'Sáng tạo - Truyền thông',
+        N4: 'Giáo dục - Xã hội'
+      };
+
+      var CAREERS_BY_GROUP = {
+        N1: [
+          'Lập trình viên',
+          'Chuyên viên phân tích dữ liệu',
+          'Kiểm thử phần mềm',
+          'Kỹ sư tự động hóa',
+          'Kỹ sư điện',
+          'Kỹ sư cơ khí'
+        ],
+        N2: [
+          'Chuyên viên kinh doanh',
+          'Chuyên viên phân tích tài chính',
+          'Kế toán viên',
+          'Chuyên viên vận hành',
+          'Chuyên viên logistics'
+        ],
+        N3: [
+          'Thiết kế UI/UX',
+          'Sáng tạo nội dung',
+          'Digital Marketing',
+          'Thiết kế đồ họa',
+          'Dựng phim - Biên tập video'
+        ],
+        N4: [
+          'Sư phạm',
+          'Tâm lý học',
+          'Công tác xã hội',
+          'Quản trị nhân lực',
+          'Điều dưỡng'
+        ]
+      };
+
+      var WORK_OBJECT_GROUP = {
+        'Phần mềm': 'N1',
+        'Dữ liệu': 'N1',
+        'Máy móc - thiết bị': 'N1',
+        'Khách hàng - thị trường': 'N2',
+        'Tài chính - số liệu': 'N2',
+        'Sổ sách - chứng từ': 'N2',
+        'Quy trình - hoạt động': 'N2',
+        'Chuỗi cung ứng - hàng hóa': 'N2',
+        'Sản phẩm số - Giao diện': 'N3',
+        'Nội dung - Truyền thông': 'N3',
+        'Thương hiệu - Quảng cáo': 'N3',
+        'Hình ảnh - Ấn phẩm': 'N3',
+        'Video - Âm thanh': 'N3',
+        'Học sinh - sinh viên': 'N4',
+        'Con người - tri thức': 'N4',
+        'Tâm lý - hành vi': 'N4',
+        'Cộng đồng - yếu thế': 'N4',
+        'Nhân sự - tổ chức': 'N4',
+        'Bệnh nhân - y tế': 'N4'
+      };
+
+      var WORK_OBJECT_PRIMARY_CAREER = {
+        'Phần mềm': 'Lập trình viên',
+        'Dữ liệu': 'Chuyên viên phân tích dữ liệu',
+        'Máy móc - thiết bị': 'Kỹ sư tự động hóa',
+        'Khách hàng - thị trường': 'Chuyên viên kinh doanh',
+        'Tài chính - số liệu': 'Chuyên viên phân tích tài chính',
+        'Sổ sách - chứng từ': 'Kế toán viên',
+        'Quy trình - hoạt động': 'Chuyên viên vận hành',
+        'Chuỗi cung ứng - hàng hóa': 'Chuyên viên logistics',
+        'Sản phẩm số - Giao diện': 'Thiết kế UI/UX',
+        'Nội dung - Truyền thông': 'Sáng tạo nội dung',
+        'Thương hiệu - Quảng cáo': 'Digital Marketing',
+        'Hình ảnh - Ấn phẩm': 'Thiết kế đồ họa',
+        'Video - Âm thanh': 'Dựng phim - Biên tập video',
+        'Học sinh - sinh viên': 'Sư phạm',
+        'Con người - tri thức': 'Sư phạm',
+        'Tâm lý - hành vi': 'Tâm lý học',
+        'Cộng đồng - yếu thế': 'Công tác xã hội',
+        'Nhân sự - tổ chức': 'Quản trị nhân lực',
+        'Bệnh nhân - y tế': 'Điều dưỡng'
+      };
+
+      var NUMERIC_NAMES = [
+        'Khả năng tư duy logic',
+        'Năng lực tính toán và phân tích số liệu',
+        'Công nghệ',
+        'Sáng tạo',
+        'Giao tiếp',
+        'Tổ chức',
+        'Cẩn thận',
+        'Đồng cảm',
+        'RIASEC_R_Thuc_hanh',
+        'RIASEC_I_Nghien_cuu',
+        'RIASEC_A_Nghe_thuat',
+        'RIASEC_S_Xa_hoi',
+        'RIASEC_E_Thuyet_phuc',
+        'RIASEC_C_Quy_cu'
+      ];
+
+      var ALL_FEATURE_NAMES = NUMERIC_NAMES.concat(['Đối tượng công việc', 'Môi trường']);
+
+      var PRESETS = {
+        N1: {
+          scores: [5, 5, 5, 3, 3, 3, 4, 2, 4, 5, 2, 2, 2, 3],
+          work: 'Phần mềm',
+          env: 'Phân tích chuyên sâu'
+        },
+        N2: {
+          scores: [4, 5, 3, 3, 4, 5, 5, 3, 2, 4, 2, 3, 5, 5],
+          work: 'Tài chính - số liệu',
+          env: 'Cạnh tranh - mục tiêu'
+        },
+        N3: {
+          scores: [3, 2, 4, 5, 4, 3, 3, 4, 2, 3, 5, 3, 4, 2],
+          work: 'Sản phẩm số - Giao diện',
+          env: 'Linh hoạt - sáng tạo'
+        },
+        N4: {
+          scores: [3, 2, 2, 3, 5, 4, 4, 5, 2, 3, 3, 5, 3, 3],
+          work: 'Học sinh - sinh viên',
+          env: 'Tương tác - hợp tác'
+        }
+      };
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // 1. Chuyển đổi qua lại giữa 2 tab chính
       var tabButtons = document.querySelectorAll('.tab-btn[data-tab-target]');
       var panels = document.querySelectorAll('.tab-panel');
       tabButtons.forEach(function (btn) {
-        // Xử lý sự kiện click trên từng nút tab: bật tab được chọn và ẩn các panel còn lại.
         btn.addEventListener('click', function () {
           var targetId = btn.getAttribute('data-tab-target');
           tabButtons.forEach(function (b) {
@@ -948,68 +823,236 @@
         });
       });
 
-      var presets = {
-        N1: {
-          scores: [5, 5, 5, 3, 3, 3, 4, 2, 4, 5, 2, 2, 2, 3],
-          work: 'Phần mềm',
-          env: 'Phân tích chuyên sâu',
-          code: 'N1',
-          name: 'Công nghệ - Kỹ thuật - Phân tích',
-          careers: ['Lập trình viên', 'Chuyên viên phân tích dữ liệu', 'Kiểm thử phần mềm', 'Kỹ sư tự động hóa'],
-          rule: 'NẾU [Đối tượng công việc = Phần mềm] VÀ [Công nghệ = high] VÀ [RIASEC_I_Nghien_cuu = high] THÌ [Nhóm nghề = N1]'
-        },
-        N2: {
-          scores: [4, 5, 3, 3, 4, 5, 5, 3, 2, 4, 2, 3, 5, 5],
-          work: 'Tài chính - số liệu',
-          env: 'Cạnh tranh - mục tiêu',
-          code: 'N2',
-          name: 'Kinh doanh - Tài chính - Quản lý',
-          careers: ['Chuyên viên kinh doanh', 'Chuyên viên phân tích tài chính', 'Kế toán viên', 'Chuyên viên logistics'],
-          rule: 'NẾU [Đối tượng công việc = Tài chính - số liệu] VÀ [RIASEC_E_Thuyet_phuc = high] VÀ [Tổ chức = high] THÌ [Nhóm nghề = N2]'
-        },
-        N3: {
-          scores: [3, 2, 4, 5, 4, 3, 3, 4, 2, 3, 5, 3, 4, 2],
-          work: 'Sản phẩm số - Giao diện',
-          env: 'Linh hoạt - sáng tạo',
-          code: 'N3',
-          name: 'Sáng tạo - Truyền thông - Thiết kế',
-          careers: ['Thiết kế UI/UX', 'Sáng tạo nội dung', 'Digital Marketing', 'Thiết kế đồ họa'],
-          rule: 'NẾU [Đối tượng công việc = Sản phẩm số - Giao diện] VÀ [Sáng tạo = high] VÀ [RIASEC_A_Nghe_thuat = high] THÌ [Nhóm nghề = N3]'
-        },
-        N4: {
-          scores: [3, 2, 2, 3, 5, 4, 4, 5, 2, 3, 3, 5, 3, 3],
-          work: 'Học sinh - sinh viên',
-          env: 'Tương tác - hợp tác',
-          code: 'N4',
-          name: 'Giáo dục – Xã hội – Hỗ trợ con người',
-          careers: ['Sư phạm', 'Tâm lý học', 'Công tác xã hội', 'Quản trị nhân lực', 'Điều dưỡng'],
-          rule: 'NẾU [Đối tượng công việc = Học sinh - sinh viên] VÀ [Đồng cảm = high] VÀ [RIASEC_S_Xa_hoi = high] THÌ [Nhóm nghề = N4]'
+      // 2. Các hàm hiển thị kết quả (dùng chung cho cả giao diện tĩnh và API main.js)
+      function resetSurveyResult() {
+        var emptyEl = document.getElementById('survey-result-empty');
+        var contentEl = document.getElementById('survey-result-content');
+        if (emptyEl) emptyEl.removeAttribute('hidden');
+        if (contentEl) contentEl.setAttribute('hidden', '');
+      }
+
+      function renderSurveyResult(result) {
+        var emptyEl = document.getElementById('survey-result-empty');
+        var contentEl = document.getElementById('survey-result-content');
+        if (!contentEl) return;
+
+        var probs = (result.group_probabilities || []).slice().sort(function (a, b) {
+          return b.pct - a.pct;
+        });
+        var topGroup = result.top_group || (probs[0] ? probs[0].code : 'N1');
+        var topPct = probs[0] ? probs[0].pct : 0;
+
+        var badgeEl = document.getElementById('result-group-code');
+        if (badgeEl) {
+          badgeEl.textContent = topGroup;
+          badgeEl.className = 'result-badge result-badge--' + topGroup.toLowerCase();
         }
+
+        var nameEl = document.getElementById('result-group-name');
+        if (nameEl) nameEl.textContent = GROUP_NAMES[topGroup] || topGroup;
+
+        var pctEl = document.getElementById('result-top-percent');
+        if (pctEl) pctEl.textContent = topPct.toFixed(1) + '%';
+
+        var top5El = document.getElementById('result-top5-list');
+        if (top5El) {
+          var top5 = (result.top_careers || []).slice(0, 5);
+          top5El.innerHTML = top5.map(function (item, idx) {
+            var label = typeof item === 'string' ? item : item.name;
+            var grp = typeof item === 'string' ? topGroup : (item.group || topGroup);
+            return (
+              '<li class="top5-career-item">' +
+                '<span class="career-rank">0' + (idx + 1) + '</span>' +
+                '<span class="career-name">' + escapeHtml(label) + '</span>' +
+                '<span class="group-pill group-pill--' + grp.toLowerCase() + '">' + grp + '</span>' +
+              '</li>'
+            );
+          }).join('');
+        }
+
+        var probListEl = document.getElementById('result-prob-list');
+        if (probListEl) {
+          probListEl.innerHTML = probs.map(function (item) {
+            var cls = item.code.toLowerCase();
+            return (
+              '<div class="prob-item">' +
+                '<div class="prob-row">' +
+                  '<span><strong>' + item.code + '</strong> &bull; ' + escapeHtml(GROUP_NAMES[item.code] || item.code) + '</span>' +
+                  '<strong class="prob-val">' + item.pct.toFixed(1) + '%</strong>' +
+                '</div>' +
+                '<div class="prob-bar"><div class="prob-fill prob-fill--' + cls + '" style="width: ' + item.pct.toFixed(1) + '%"></div></div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        if (emptyEl) emptyEl.setAttribute('hidden', '');
+        contentEl.removeAttribute('hidden');
+      }
+
+      var lastBatchRows = [];
+
+      function resetBatchResult() {
+        var emptyEl = document.getElementById('batch-result-empty');
+        var contentEl = document.getElementById('batch-result-content');
+        if (emptyEl) emptyEl.removeAttribute('hidden');
+        if (contentEl) contentEl.setAttribute('hidden', '');
+      }
+
+      function renderBatchResult(rows) {
+        lastBatchRows = rows || [];
+        var emptyEl = document.getElementById('batch-result-empty');
+        var contentEl = document.getElementById('batch-result-content');
+        var total = lastBatchRows.length;
+
+        var counts = { N1: 0, N2: 0, N3: 0, N4: 0 };
+        lastBatchRows.forEach(function (r) {
+          if (counts[r.top_group] !== undefined) counts[r.top_group] += 1;
+        });
+
+        var totalEl = document.getElementById('batch-total-count');
+        if (totalEl) totalEl.textContent = String(total);
+
+        ['N1', 'N2', 'N3', 'N4'].forEach(function (g) {
+          var cEl = document.getElementById('batch-count-' + g.toLowerCase());
+          var pEl = document.getElementById('batch-pct-' + g.toLowerCase());
+          var pct = total > 0 ? (counts[g] / total * 100) : 0;
+          if (cEl) cEl.textContent = String(counts[g]);
+          if (pEl) pEl.textContent = pct.toFixed(1) + '% tổng hồ sơ';
+        });
+
+        var tbody = document.getElementById('batch-result-tbody');
+        if (tbody) {
+          tbody.innerHTML = lastBatchRows.map(function (r, idx) {
+            var probs = r.group_probabilities || [];
+            var probMap = {};
+            probs.forEach(function (p) { probMap[p.code] = p.pct; });
+            var distHtml = ['N1', 'N2', 'N3', 'N4'].map(function (g) {
+              var val = (probMap[g] || 0).toFixed(1);
+              var activeCls = g === r.top_group ? ' mini-pct--top' : '';
+              return '<span class="mini-pct' + activeCls + '"><b>' + g + ':</b> ' + val + '%</span>';
+            }).join('');
+
+            var careersHtml = (r.top_careers || []).slice(0, 5).map(function (c) {
+              var name = typeof c === 'string' ? c : c.name;
+              return '<span class="career-chip-sm">' + escapeHtml(name) + '</span>';
+            }).join('');
+
+            return (
+              '<tr>' +
+                '<td>' + (idx + 1) + '</td>' +
+                '<td>' + escapeHtml(r.work_object || '') + '</td>' +
+                '<td>' + escapeHtml(r.environment || '') + '</td>' +
+                '<td><span class="group-pill group-pill--' + r.top_group.toLowerCase() + '">' + r.top_group + '</span> ' + escapeHtml(SHORT_NAMES[r.top_group] || '') + '</td>' +
+                '<td><div class="mini-dist">' + distHtml + '</div></td>' +
+                '<td><div class="career-chip-list">' + careersHtml + '</div></td>' +
+              '</tr>'
+            );
+          }).join('');
+        }
+
+        if (emptyEl) emptyEl.setAttribute('hidden', '');
+        if (contentEl) contentEl.removeAttribute('hidden');
+      }
+
+      // Hàm suy luận mô phỏng tạm thời khi mở tĩnh chưa có Flask API (main.js sẽ ghi đè khi chạy server)
+      function buildTop5Careers(sortedGroups, workObject) {
+        var primaryCareer = WORK_OBJECT_PRIMARY_CAREER[workObject];
+        var chosen = [];
+        var seen = {};
+
+        function addCareer(name, group) {
+          if (!name || seen[name] || chosen.length >= 5) return;
+          seen[name] = true;
+          chosen.push({ name: name, group: group });
+        }
+
+        var g1 = sortedGroups[0];
+        var g2 = sortedGroups[1];
+
+        if (primaryCareer && WORK_OBJECT_GROUP[workObject] === g1.code) {
+          addCareer(primaryCareer, g1.code);
+        }
+
+        // Nếu nhóm thứ 2 cũng có tỉ lệ đáng kể (>= 20%), kết hợp nghề từ cả 2 nhóm; ngược lại lấy 5 nghề của nhóm dẫn đầu
+        var primaryQuota = (g2 && g2.pct >= 20) ? 3 : 5;
+        (CAREERS_BY_GROUP[g1.code] || []).forEach(function (c) {
+          if (chosen.length < primaryQuota) addCareer(c, g1.code);
+        });
+        sortedGroups.forEach(function (g) {
+          (CAREERS_BY_GROUP[g.code] || []).forEach(function (c) {
+            addCareer(c, g.code);
+          });
+        });
+
+        return chosen.slice(0, 5);
+      }
+
+      function estimateProfileFallback(record) {
+        var s = function (k) { return Number(record[k]) || 3; };
+        var scores = {
+          N1: s('Khả năng tư duy logic') * 1.4 + s('Năng lực tính toán và phân tích số liệu') * 1.1 + s('Công nghệ') * 1.6 + s('RIASEC_R_Thuc_hanh') * 0.9 + s('RIASEC_I_Nghien_cuu') * 1.5,
+          N2: s('Năng lực tính toán và phân tích số liệu') * 1.2 + s('Giao tiếp') * 1.1 + s('Tổ chức') * 1.4 + s('Cẩn thận') * 1.1 + s('RIASEC_E_Thuyet_phuc') * 1.5 + s('RIASEC_C_Quy_cu') * 1.3,
+          N3: s('Sáng tạo') * 1.8 + s('Công nghệ') * 0.7 + s('Giao tiếp') * 0.9 + s('RIASEC_A_Nghe_thuat') * 1.9 + s('RIASEC_E_Thuyet_phuc') * 0.6,
+          N4: s('Giao tiếp') * 1.3 + s('Tổ chức') * 0.8 + s('Đồng cảm') * 1.8 + s('Cẩn thận') * 0.7 + s('RIASEC_S_Xa_hoi') * 1.9
+        };
+
+        var workGrp = WORK_OBJECT_GROUP[record['Đối tượng công việc']];
+        if (workGrp && scores[workGrp] !== undefined) {
+          scores[workGrp] += 10.5;
+        }
+
+        var envBonus = {
+          'Phân tích chuyên sâu': 'N1',
+          'Cạnh tranh - mục tiêu': 'N2',
+          'Có quy trình': 'N2',
+          'Linh hoạt - sáng tạo': 'N3',
+          'Tương tác - hợp tác': 'N4',
+          'Ổn định - rõ ràng': 'N4'
+        };
+        var envGrp = envBonus[record['Môi trường']];
+        if (envGrp && scores[envGrp] !== undefined) {
+          scores[envGrp] += 2.5;
+        }
+
+        var maxScore = Math.max(scores.N1, scores.N2, scores.N3, scores.N4);
+        var exps = {};
+        var sumExp = 0;
+        ['N1', 'N2', 'N3', 'N4'].forEach(function (g) {
+          exps[g] = Math.exp((scores[g] - maxScore) * 0.45);
+          sumExp += exps[g];
+        });
+
+        var probs = ['N1', 'N2', 'N3', 'N4'].map(function (g) {
+          return { code: g, pct: (exps[g] / sumExp) * 100 };
+        }).sort(function (a, b) {
+          return b.pct - a.pct;
+        });
+
+        return {
+          top_group: probs[0].code,
+          group_probabilities: probs,
+          top_careers: buildTop5Careers(probs, record['Đối tượng công việc']),
+          work_object: record['Đối tượng công việc'],
+          environment: record['Môi trường']
+        };
+      }
+
+      window.CareerUI = {
+        renderSurveyResult: renderSurveyResult,
+        resetSurveyResult: resetSurveyResult,
+        renderBatchResult: renderBatchResult,
+        resetBatchResult: resetBatchResult,
+        buildTop5Careers: buildTop5Careers
       };
 
-      var numericNames = [
-        'Khả năng tư duy logic',
-        'Năng lực tính toán và phân tích số liệu',
-        'Công nghệ',
-        'Sáng tạo',
-        'Giao tiếp',
-        'Tổ chức',
-        'Cẩn thận',
-        'Đồng cảm',
-        'RIASEC_R_Thuc_hanh',
-        'RIASEC_I_Nghien_cuu',
-        'RIASEC_A_Nghe_thuat',
-        'RIASEC_S_Xa_hoi',
-        'RIASEC_E_Thuyet_phuc',
-        'RIASEC_C_Quy_cu'
-      ];
-
-      // Gắn sự kiện cho 4 nút "Điền nhanh hồ sơ mẫu" (N1-N4) để tự động chọn sẵn 14 nút điểm, 2 dropdown và cập nhật khung kết quả.
+      // 3. Điền nhanh hồ sơ mẫu (chỉ điền form, chỉ hiện kết quả khi người dùng ấn nút Phân tích)
       document.querySelectorAll('[data-preset]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          var p = presets[btn.getAttribute('data-preset')];
+          var p = PRESETS[btn.getAttribute('data-preset')];
           if (!p) return;
-          numericNames.forEach(function (col, idx) {
+
+          NUMERIC_NAMES.forEach(function (col, idx) {
             var radio = document.querySelector('input[name="' + col + '"][value="' + p.scores[idx] + '"]');
             if (radio) radio.checked = true;
           });
@@ -1018,16 +1061,172 @@
           if (workSel) workSel.value = p.work;
           if (envSel) envSel.value = p.env;
 
-          document.getElementById('result-group-code').textContent = p.code;
-          document.getElementById('result-group-name').textContent = p.name;
-          var tagsEl = document.getElementById('result-career-tags');
-          if (tagsEl) {
-            tagsEl.innerHTML = p.careers.map(function (c) {
-              return '<span class="career-tag">' + c + '</span>';
-            }).join('');
-          }
+          resetSurveyResult();
         });
       });
+
+      // 4. Submit Tab 1 (chỉ chạy fallback nếu main.js chưa gắn API)
+      var surveyForm = document.getElementById('survey-form');
+      if (surveyForm) {
+        surveyForm.addEventListener('submit', function (e) {
+          if (window.__CAREER_API_ACTIVE__) return;
+          e.preventDefault();
+
+          var formData = new FormData(surveyForm);
+          var record = {};
+          ALL_FEATURE_NAMES.forEach(function (col) {
+            record[col] = formData.get(col);
+          });
+
+          var result = estimateProfileFallback(record);
+          renderSurveyResult(result);
+        });
+      }
+
+      // 5. Tương tác Tab 2: chọn file CSV, tải CSV mẫu, dự đoán danh sách & xuất CSV
+      var csvInput = document.getElementById('csv-file-input');
+      var fileNameEl = document.getElementById('selected-file-name');
+      var batchErrorEl = document.getElementById('batch-error-msg');
+
+      function showBatchError(msg) {
+        if (!batchErrorEl) return;
+        if (msg) {
+          batchErrorEl.textContent = msg;
+          batchErrorEl.removeAttribute('hidden');
+        } else {
+          batchErrorEl.textContent = '';
+          batchErrorEl.setAttribute('hidden', '');
+        }
+      }
+
+      if (csvInput && fileNameEl) {
+        csvInput.addEventListener('change', function () {
+          showBatchError('');
+          if (csvInput.files && csvInput.files.length > 0) {
+            fileNameEl.textContent = 'Đã chọn tệp: ' + csvInput.files[0].name;
+            resetBatchResult();
+          }
+        });
+      }
+
+      var sampleBtn = document.getElementById('btn-download-sample-csv');
+      if (sampleBtn) {
+        sampleBtn.addEventListener('click', function () {
+          if (window.__CAREER_API_ACTIVE__) return;
+          var header = ALL_FEATURE_NAMES.join(',');
+          var sampleRows = ['N1', 'N2', 'N3', 'N4'].map(function (k) {
+            var p = PRESETS[k];
+            return p.scores.concat([p.work, p.env]).join(',');
+          });
+          var csvContent = '\uFEFF' + [header].concat(sampleRows).join('\n');
+          var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = url;
+          link.download = 'mau_khao_sat_nghe_nghiep.csv';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        });
+      }
+
+      function parseCsvLine(line) {
+        var out = [];
+        var cur = '';
+        var inQuotes = false;
+        for (var i = 0; i < line.length; i++) {
+          var ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            out.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        out.push(cur.trim());
+        return out;
+      }
+
+      var batchForm = document.getElementById('batch-form');
+      if (batchForm) {
+        batchForm.addEventListener('submit', function (e) {
+          if (window.__CAREER_API_ACTIVE__) return;
+          e.preventDefault();
+          showBatchError('');
+
+          if (!csvInput || !csvInput.files || csvInput.files.length === 0) {
+            showBatchError('Vui lòng chọn một tệp CSV trước khi phân tích và dự đoán.');
+            return;
+          }
+
+          var reader = new FileReader();
+          reader.onload = function () {
+            var text = String(reader.result || '').replace(/^\uFEFF/, '');
+            var lines = text.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
+            if (lines.length < 2) {
+              showBatchError('Tệp CSV không có dữ liệu hồ sơ để dự đoán.');
+              return;
+            }
+
+            var headers = parseCsvLine(lines[0]);
+            var results = [];
+            for (var r = 1; r < lines.length; r++) {
+              var cols = parseCsvLine(lines[r]);
+              var record = {};
+              headers.forEach(function (h, idx) {
+                record[h] = cols[idx];
+              });
+              results.push(estimateProfileFallback(record));
+            }
+            renderBatchResult(results);
+          };
+          reader.readAsText(csvInput.files[0], 'utf-8');
+        });
+      }
+
+      var exportBtn = document.getElementById('btn-export-batch-csv');
+      if (exportBtn) {
+        exportBtn.addEventListener('click', function () {
+          if (window.__CAREER_API_ACTIVE__ || !lastBatchRows.length) return;
+          var header = 'STT,Đối tượng công việc,Môi trường,Nhóm nghề phù hợp,N1 (%),N2 (%),N3 (%),N4 (%),Top 5 nghề nghiệp gợi ý';
+          var rows = lastBatchRows.map(function (r, idx) {
+            var map = {};
+            (r.group_probabilities || []).forEach(function (p) { map[p.code] = p.pct.toFixed(1); });
+            var careers = (r.top_careers || []).slice(0, 5).map(function (c) {
+              return typeof c === 'string' ? c : c.name;
+            }).join(' | ');
+            return [
+              idx + 1,
+              '"' + String(r.work_object || '').replace(/"/g, '""') + '"',
+              '"' + String(r.environment || '').replace(/"/g, '""') + '"',
+              r.top_group,
+              map.N1 || '0.0',
+              map.N2 || '0.0',
+              map.N3 || '0.0',
+              map.N4 || '0.0',
+              '"' + careers.replace(/"/g, '""') + '"'
+            ].join(',');
+          });
+          var csv = '\uFEFF' + [header].concat(rows).join('\n');
+          var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = url;
+          link.download = 'ket_qua_du_doan_nghe_nghiep.csv';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        });
+      }
     })();
   </script>
 </body>

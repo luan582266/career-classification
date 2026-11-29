@@ -1,1 +1,370 @@
-
+{
+  "format_version": 1,
+  "created_at": "2026-11-29T03:14:50+00:00",
+  "selected_model": "id3",
+  "selection": {
+    "metric": "macro_f1",
+    "split": "validation",
+    "tie_break": "id3",
+    "scores": {
+      "id3": 0.9480290362125612,
+      "naive_bayes": 0.9464506568394543
+    },
+    "selected_params": {
+      "max_depth": 6,
+      "min_samples_split": 5
+    },
+    "reason": "id3 có Macro F1 cao nhất trên Validation (0.9480).",
+    "note": "Tập Test không được dùng khi huấn luyện hoặc chọn mô hình."
+  },
+  "param_grids": {
+    "id3": {
+      "max_depth": [
+        4,
+        6,
+        null
+      ],
+      "min_samples_split": [
+        2,
+        5
+      ]
+    },
+    "naive_bayes": {
+      "alpha": [
+        0.5,
+        1.0,
+        2.0
+      ]
+    }
+  },
+  "models": {
+    "id3": {
+      "artifact": "models/id3.joblib",
+      "artifact_sha256": "60ab07e5e8bf4475daf04f956306f648f89b227d6deccb9d8f9808af2983c85c",
+      "params": {
+        "max_depth": 6,
+        "min_samples_split": 5
+      },
+      "validation": {
+        "model_name": "id3",
+        "accuracy": 0.9475,
+        "macro_precision": 0.9497082260575437,
+        "macro_recall": 0.9474999999999999,
+        "macro_f1": 0.9480290362125612,
+        "weighted_f1": 0.9480290362125612,
+        "per_class": {
+          "N1": {
+            "precision": 0.945273631840796,
+            "recall": 0.95,
+            "f1": 0.9476309226932668,
+            "support": 200
+          },
+          "N2": {
+            "precision": 0.8796296296296297,
+            "recall": 0.95,
+            "f1": 0.9134615384615385,
+            "support": 200
+          },
+          "N3": {
+            "precision": 0.9844559585492227,
+            "recall": 0.95,
+            "f1": 0.9669211195928753,
+            "support": 200
+          },
+          "N4": {
+            "precision": 0.9894736842105263,
+            "recall": 0.94,
+            "f1": 0.964102564102564,
+            "support": 200
+          }
+        },
+        "confusion_matrix": [
+          [
+            190,
+            10,
+            0,
+            0
+          ],
+          [
+            6,
+            190,
+            2,
+            2
+          ],
+          [
+            3,
+            7,
+            190,
+            0
+          ],
+          [
+            2,
+            9,
+            1,
+            188
+          ]
+        ],
+        "labels": [
+          "N1",
+          "N2",
+          "N3",
+          "N4"
+        ]
+      },
+      "grid_results": [
+        {
+          "params": {
+            "max_depth": 4,
+            "min_samples_split": 2
+          },
+          "macro_f1": 0.9465883729069506,
+          "accuracy": 0.94625
+        },
+        {
+          "params": {
+            "max_depth": 4,
+            "min_samples_split": 5
+          },
+          "macro_f1": 0.9479258374448405,
+          "accuracy": 0.9475
+        },
+        {
+          "params": {
+            "max_depth": 6,
+            "min_samples_split": 2
+          },
+          "macro_f1": 0.9442594769633741,
+          "accuracy": 0.94375
+        },
+        {
+          "params": {
+            "max_depth": 6,
+            "min_samples_split": 5
+          },
+          "macro_f1": 0.9480290362125612,
+          "accuracy": 0.9475
+        },
+        {
+          "params": {
+            "max_depth": null,
+            "min_samples_split": 2
+          },
+          "macro_f1": 0.9442594769633741,
+          "accuracy": 0.94375
+        },
+        {
+          "params": {
+            "max_depth": null,
+            "min_samples_split": 5
+          },
+          "macro_f1": 0.9480290362125612,
+          "accuracy": 0.9475
+        }
+      ]
+    },
+    "naive_bayes": {
+      "artifact": "models/naive_bayes.joblib",
+      "artifact_sha256": "6c61a8fbb0ac27ee6acafe56f0c7eaee167c44108187f5256ac81268bd0ad7df",
+      "params": {
+        "alpha": 0.5
+      },
+      "validation": {
+        "model_name": "naive_bayes",
+        "accuracy": 0.94625,
+        "macro_precision": 0.9468132408891771,
+        "macro_recall": 0.94625,
+        "macro_f1": 0.9464506568394543,
+        "weighted_f1": 0.9464506568394543,
+        "per_class": {
+          "N1": {
+            "precision": 0.935,
+            "recall": 0.935,
+            "f1": 0.935,
+            "support": 200
+          },
+          "N2": {
+            "precision": 0.9029126213592233,
+            "recall": 0.93,
+            "f1": 0.916256157635468,
+            "support": 200
+          },
+          "N3": {
+            "precision": 0.9846938775510204,
+            "recall": 0.965,
+            "f1": 0.9747474747474748,
+            "support": 200
+          },
+          "N4": {
+            "precision": 0.9646464646464646,
+            "recall": 0.955,
+            "f1": 0.9597989949748743,
+            "support": 200
+          }
+        },
+        "confusion_matrix": [
+          [
+            187,
+            10,
+            2,
+            1
+          ],
+          [
+            8,
+            186,
+            1,
+            5
+          ],
+          [
+            5,
+            1,
+            193,
+            1
+          ],
+          [
+            0,
+            9,
+            0,
+            191
+          ]
+        ],
+        "labels": [
+          "N1",
+          "N2",
+          "N3",
+          "N4"
+        ]
+      },
+      "grid_results": [
+        {
+          "params": {
+            "alpha": 0.5
+          },
+          "macro_f1": 0.9464506568394543,
+          "accuracy": 0.94625
+        },
+        {
+          "params": {
+            "alpha": 1.0
+          },
+          "macro_f1": 0.945181797595265,
+          "accuracy": 0.945
+        },
+        {
+          "params": {
+            "alpha": 2.0
+          },
+          "macro_f1": 0.9438848325787352,
+          "accuracy": 0.94375
+        }
+      ]
+    }
+  },
+  "data": {
+    "train": {
+      "path": "data/processed/train.csv",
+      "rows": 2400,
+      "sha256": "85d0b99f604ba6aba884f52a348567485eae4991a68bcaca1878625f385de365"
+    },
+    "validation": {
+      "path": "data/processed/validation.csv",
+      "rows": 800,
+      "sha256": "bb4acf401278cdb7331d77160f963659cdc152e2bf4c26d1cd773129af914433"
+    }
+  },
+  "preprocessor": {
+    "path": "models/preprocessor.json",
+    "sha256": "fdabf1e52b02f796771c21f57872219e603906ff03ac4cccea7b1dc77df89520"
+  },
+  "schema": {
+    "feature_columns": [
+      "Khả năng tư duy logic",
+      "Năng lực tính toán và phân tích số liệu",
+      "Công nghệ",
+      "Sáng tạo",
+      "Giao tiếp",
+      "Tổ chức",
+      "Cẩn thận",
+      "Đồng cảm",
+      "RIASEC_R_Thuc_hanh",
+      "RIASEC_I_Nghien_cuu",
+      "RIASEC_A_Nghe_thuat",
+      "RIASEC_S_Xa_hoi",
+      "RIASEC_E_Thuyet_phuc",
+      "RIASEC_C_Quy_cu",
+      "Đối tượng công việc",
+      "Môi trường"
+    ],
+    "numeric_features": [
+      "Khả năng tư duy logic",
+      "Năng lực tính toán và phân tích số liệu",
+      "Công nghệ",
+      "Sáng tạo",
+      "Giao tiếp",
+      "Tổ chức",
+      "Cẩn thận",
+      "Đồng cảm",
+      "RIASEC_R_Thuc_hanh",
+      "RIASEC_I_Nghien_cuu",
+      "RIASEC_A_Nghe_thuat",
+      "RIASEC_S_Xa_hoi",
+      "RIASEC_E_Thuyet_phuc",
+      "RIASEC_C_Quy_cu"
+    ],
+    "categorical_features": [
+      "Đối tượng công việc",
+      "Môi trường"
+    ],
+    "target_column": "Nhóm nghề",
+    "target_labels": [
+      "N1",
+      "N2",
+      "N3",
+      "N4"
+    ],
+    "valid_categories": {
+      "Đối tượng công việc": [
+        "Phần mềm",
+        "Dữ liệu",
+        "Máy móc - thiết bị",
+        "Khách hàng - thị trường",
+        "Tài chính - số liệu",
+        "Sổ sách - chứng từ",
+        "Quy trình - hoạt động",
+        "Chuỗi cung ứng - hàng hóa",
+        "Sản phẩm số - Giao diện",
+        "Nội dung - Truyền thông",
+        "Thương hiệu - Quảng cáo",
+        "Hình ảnh - Ấn phẩm",
+        "Video - Âm thanh",
+        "Học sinh - sinh viên",
+        "Con người - tri thức",
+        "Tâm lý - hành vi",
+        "Cộng đồng - yếu thế",
+        "Nhân sự - tổ chức",
+        "Bệnh nhân - y tế"
+      ],
+      "Môi trường": [
+        "Linh hoạt - sáng tạo",
+        "Có quy trình",
+        "Tương tác - hợp tác",
+        "Cạnh tranh - mục tiêu",
+        "Phân tích chuyên sâu",
+        "Ổn định - rõ ràng"
+      ]
+    },
+    "career_group_names": {
+      "N1": "Công nghệ - Kỹ thuật - Phân tích",
+      "N2": "Kinh doanh - Tài chính - Quản lý",
+      "N3": "Sáng tạo - Truyền thông - Thiết kế",
+      "N4": "Giáo dục – Xã hội – Hỗ trợ con người"
+    }
+  },
+  "random_seed": 42,
+  "environment": {
+    "python": "3.13.5",
+    "pandas": "3.1.1",
+    "numpy": "2.5.4",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0"
+  }
+}

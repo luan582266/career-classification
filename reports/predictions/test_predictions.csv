@@ -47,13 +47,13 @@ high,high,high,high,medium,high,high,medium,low,high,high,high,low,high,4,2,N1,N
 high,high,medium,medium,high,high,high,high,low,high,high,low,low,medium,4,2,N1,N1,N1,N1,True,True
 high,high,medium,high,high,medium,high,medium,medium,high,low,medium,medium,high,4,0,N1,N1,N1,N1,True,True
 high,high,high,medium,high,high,high,medium,low,high,high,medium,low,high,4,4,N1,N1,N1,N1,True,True
-high,high,high,medium,medium,high,high,medium,low,high,medium,medium,high,medium,4,1,N1,N1,N2,N1,False,True
+high,high,high,medium,medium,high,high,medium,low,high,medium,medium,high,medium,4,1,N1,N1,N1,N1,True,True
 high,high,high,medium,high,high,high,high,low,high,high,medium,high,low,4,0,N1,N1,N1,N1,True,True
 high,high,low,high,high,medium,high,medium,low,high,low,medium,low,medium,4,4,N1,N1,N1,N1,True,True
 high,high,high,high,medium,high,high,medium,low,high,medium,low,medium,medium,4,0,N1,N1,N1,N1,True,True
 high,high,high,medium,high,high,high,medium,low,high,low,medium,low,medium,4,4,N1,N1,N1,N1,True,True
 high,high,high,medium,high,high,high,high,low,high,medium,medium,low,medium,4,4,N1,N1,N1,N1,True,True
-high,medium,high,low,high,high,high,low,low,high,low,medium,medium,high,4,4,N1,N1,N1,N2,True,False
+high,medium,high,low,high,high,high,low,low,high,low,medium,medium,high,4,4,N1,N1,N2,N2,False,False
 high,high,high,medium,medium,high,high,medium,low,high,medium,low,low,high,4,2,N1,N1,N1,N1,True,True
 high,high,medium,medium,high,medium,high,medium,medium,high,low,medium,medium,medium,4,0,N1,N1,N1,N1,True,True
 medium,high,high,medium,high,high,high,medium,medium,high,low,low,medium,medium,7,2,N1,N1,N1,N1,True,True
@@ -98,12 +98,12 @@ medium,medium,high,medium,low,high,high,medium,medium,high,low,high,medium,high,
 high,low,medium,medium,high,high,high,medium,medium,medium,medium,medium,medium,high,11,0,N1,N1,N1,N1,True,True
 high,low,medium,medium,high,high,high,medium,medium,medium,high,medium,medium,high,11,0,N1,N1,N1,N1,True,True
 medium,low,medium,medium,high,high,high,high,medium,high,low,high,low,high,12,5,N1,N1,N1,N4,True,False
-medium,low,medium,medium,high,high,high,medium,medium,high,low,high,high,high,13,2,N1,N1,N1,N4,True,False
+medium,low,medium,medium,high,high,high,medium,medium,high,low,high,high,high,13,2,N1,N1,N1,N1,True,True
 medium,high,medium,low,low,high,high,low,high,medium,high,medium,high,high,12,3,N1,N1,N2,N2,False,False
 medium,low,high,medium,medium,high,high,medium,high,high,medium,medium,low,high,11,0,N1,N1,N1,N1,True,True
 medium,medium,high,low,medium,high,high,low,low,medium,medium,low,low,high,13,4,N1,N1,N1,N1,True,True
 low,low,medium,low,high,high,high,medium,low,low,high,low,low,high,11,4,N1,N1,N3,N1,False,True
-low,medium,medium,medium,medium,high,high,medium,medium,medium,high,medium,low,high,13,5,N1,N1,N1,N1,True,True
+low,medium,medium,medium,medium,high,high,medium,medium,medium,high,medium,low,high,13,5,N1,N1,N3,N1,False,True
 low,low,medium,high,high,high,high,high,medium,high,low,high,medium,medium,11,2,N1,N1,N1,N1,True,True
 high,medium,medium,medium,medium,medium,high,high,high,low,low,medium,high,high,11,5,N1,N1,N1,N1,True,True
 low,high,high,low,high,high,high,high,high,high,low,low,low,high,8,5,N1,N1,N2,N1,False,True
@@ -209,7 +209,7 @@ low,low,low,low,high,high,medium,low,low,high,low,high,high,medium,7,4,N2,N1,N2,
 low,medium,low,low,high,high,high,low,medium,high,medium,medium,high,low,7,4,N2,N1,N2,N2,True,True
 low,low,high,medium,high,high,high,low,medium,high,medium,high,high,high,7,2,N2,N1,N2,N2,True,True
 medium,low,high,low,high,high,medium,medium,low,medium,medium,medium,high,high,7,4,N2,N1,N2,N2,True,True
-low,medium,low,high,high,medium,low,high,medium,high,medium,high,high,high,7,1,N2,N1,N2,N4,True,False
+low,medium,low,high,high,medium,low,high,medium,high,medium,high,high,high,7,1,N2,N1,N2,N2,True,True
 low,medium,low,medium,high,medium,low,high,medium,low,medium,medium,high,high,7,2,N2,N1,N2,N2,True,True
 high,low,medium,medium,high,high,low,high,low,low,low,high,high,low,7,1,N2,N1,N2,N4,True,False
 medium,low,medium,low,high,high,high,medium,medium,medium,medium,medium,high,low,7,5,N2,N1,N2,N2,True,True
@@ -232,7 +232,7 @@ low,medium,medium,medium,low,high,low,high,medium,low,medium,medium,high,high,9,
 medium,high,medium,low,high,medium,medium,medium,low,high,low,high,high,medium,9,1,N2,N1,N4,N4,False,False
 high,medium,medium,low,high,medium,low,low,medium,medium,low,high,high,high,15,1,N2,N1,N3,N2,False,True
 medium,high,low,low,high,high,medium,high,medium,low,medium,low,high,medium,15,0,N2,N1,N2,N2,True,True
-low,medium,low,high,high,low,medium,low,low,medium,medium,medium,high,medium,15,1,N2,N1,N3,N3,False,False
+low,medium,low,high,high,low,medium,low,low,medium,medium,medium,high,medium,15,1,N2,N1,N2,N3,True,False
 low,high,low,medium,high,high,high,low,low,medium,low,low,high,medium,7,0,N2,N1,N2,N2,True,True
 medium,medium,low,medium,high,high,high,low,low,low,medium,medium,high,high,7,1,N2,N1,N2,N2,True,True
 low,low,medium,low,medium,medium,high,low,medium,low,medium,low,high,medium,10,5,N2,N1,N4,N2,False,True
@@ -323,7 +323,7 @@ high,low,high,medium,high,high,high,medium,high,low,low,high,medium,high,12,1,N2
 high,medium,medium,low,medium,high,high,medium,medium,high,low,high,high,high,12,0,N2,N1,N2,N2,True,True
 high,low,high,medium,high,high,high,medium,high,high,medium,high,high,high,12,2,N2,N1,N2,N2,True,True
 medium,high,medium,low,high,high,high,medium,low,medium,medium,low,medium,high,12,2,N2,N1,N2,N2,True,True
-high,low,low,low,high,high,high,low,medium,high,low,high,high,high,12,0,N2,N1,N2,N2,True,True
+high,low,low,low,high,high,high,low,medium,high,low,high,high,high,12,0,N2,N1,N1,N2,False,True
 high,low,high,low,high,high,high,high,low,low,medium,medium,high,high,12,4,N2,N1,N2,N2,True,True
 high,high,medium,low,high,high,high,low,medium,medium,medium,low,high,high,12,2,N2,N1,N2,N2,True,True
 high,low,high,low,high,high,high,high,medium,low,medium,medium,high,high,12,4,N2,N1,N2,N2,True,True
@@ -434,7 +434,7 @@ medium,low,high,high,high,medium,high,high,low,low,high,low,high,medium,13,0,N3,
 medium,low,high,high,medium,medium,high,high,low,medium,high,medium,high,medium,13,0,N3,N1,N3,N3,True,True
 high,low,high,high,medium,low,high,high,low,medium,high,medium,medium,medium,11,0,N3,N1,N1,N3,False,True
 medium,low,high,high,high,high,medium,low,low,high,high,low,medium,high,11,3,N3,N1,N1,N1,False,False
-medium,medium,high,high,high,high,high,high,medium,high,high,high,high,high,13,3,N3,N1,N1,N3,False,True
+medium,medium,high,high,high,high,high,high,medium,high,high,high,high,high,13,3,N3,N1,N3,N3,True,True
 low,medium,high,high,medium,high,medium,high,low,high,high,low,medium,high,13,0,N3,N1,N3,N3,True,True
 high,low,high,high,high,low,medium,high,low,medium,high,medium,medium,low,13,2,N3,N1,N3,N3,True,True
 medium,low,high,high,high,medium,high,medium,low,high,high,low,high,high,13,1,N3,N1,N3,N3,True,True
@@ -594,7 +594,7 @@ medium,low,high,high,medium,medium,high,low,medium,low,high,low,medium,medium,5,
 high,low,high,high,medium,low,medium,low,low,high,high,medium,low,high,10,1,N3,N1,N3,N3,True,True
 low,low,high,high,medium,low,high,high,low,low,medium,medium,low,high,10,2,N3,N1,N2,N3,False,True
 medium,low,medium,high,high,high,high,medium,high,low,high,low,medium,medium,5,5,N3,N1,N3,N3,True,True
-medium,low,high,high,low,high,medium,medium,medium,low,high,medium,medium,medium,10,1,N3,N1,N4,N3,False,True
+medium,low,high,high,low,high,medium,medium,medium,low,high,medium,medium,medium,10,1,N3,N1,N3,N3,True,True
 medium,low,high,high,medium,low,high,low,low,low,high,low,medium,medium,18,2,N3,N1,N3,N3,True,True
 high,low,medium,high,high,high,high,medium,high,medium,high,low,medium,low,10,3,N3,N1,N3,N3,True,True
 medium,low,medium,medium,medium,high,high,low,low,low,high,medium,low,medium,18,1,N3,N1,N3,N3,True,True
@@ -615,7 +615,7 @@ high,low,high,high,high,high,high,high,low,medium,medium,high,high,medium,2,4,N4
 medium,low,medium,high,high,high,high,high,low,high,high,high,high,medium,6,4,N4,N1,N4,N4,True,True
 high,medium,medium,high,high,high,high,high,low,high,medium,high,high,high,2,4,N4,N1,N4,N4,True,True
 high,low,low,high,high,high,medium,high,low,high,medium,high,high,high,6,0,N4,N1,N4,N4,True,True
-low,low,low,high,high,medium,medium,high,low,medium,high,high,high,low,2,0,N4,N1,N3,N4,False,True
+low,low,low,high,high,medium,medium,high,low,medium,high,high,high,low,2,0,N4,N1,N4,N4,True,True
 high,medium,medium,high,high,high,high,high,low,high,low,high,high,high,6,2,N4,N1,N4,N4,True,True
 medium,low,medium,high,high,low,medium,high,low,high,high,high,high,medium,6,4,N4,N1,N4,N4,True,True
 high,low,medium,high,high,high,high,high,low,high,medium,high,low,medium,2,5,N4,N1,N4,N4,True,True
@@ -629,7 +629,7 @@ medium,low,medium,high,high,medium,high,high,low,high,medium,high,high,low,6,2,N
 medium,low,medium,high,high,high,high,high,low,medium,medium,high,high,medium,6,4,N4,N1,N4,N4,True,True
 medium,low,medium,high,high,high,high,high,low,high,medium,high,low,high,2,5,N4,N1,N4,N4,True,True
 high,medium,low,high,high,high,high,high,low,high,low,high,high,medium,2,0,N4,N1,N4,N4,True,True
-low,low,low,high,high,low,medium,high,low,medium,medium,high,high,low,2,0,N4,N1,N3,N4,False,True
+low,low,low,high,high,low,medium,high,low,medium,medium,high,high,low,2,0,N4,N1,N4,N4,True,True
 medium,low,medium,high,high,medium,high,high,low,medium,medium,high,high,medium,2,4,N4,N1,N4,N4,True,True
 medium,low,medium,high,high,medium,high,high,low,high,medium,high,medium,high,2,3,N4,N1,N4,N4,True,True
 low,low,low,high,high,medium,medium,high,low,medium,high,high,high,low,2,2,N4,N1,N3,N4,False,True
