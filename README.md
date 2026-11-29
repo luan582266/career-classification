@@ -325,3 +325,189 @@ python app.py
 python -m pytest
 ```
 *(Yêu cầu kết quả: Toàn bộ test cases passed 100%.)*
+
+## Bổ sung tuần 4–5: batch CSV và phân tích sai số
+
+Để tái lập báo cáo ID3 mặc định và benchmark, chạy
+`python -m scripts.assignment_report`. Script lưu riêng mô hình phân tích vào
+`reports/assignment/id3_baseline.joblib`, không thay đổi artifact triển khai
+hoặc manifest trong `models/`. Số liệu benchmark dưới đây là lần đo trước
+khi tích hợp mã sau pull, không phải số đo mới của mô hình đã tinh chỉnh.
+
+## Dự đoán CSV tối đa 5.000 hồ sơ
+
+```python
+import pandas as pd
+from src.predict import load_pipeline
+
+pipeline = load_pipeline("id3")  # python -m src.train
+results = pipeline.predict_csv("data/raw/survey.csv", top_k=3)
+
+# Chỉ xuất kết quả, dùng số thứ tự để đối chiếu hồ sơ gốc.
+output = pd.DataFrame([
+    {
+        "row_number": i,
+        "prediction": result["prediction"],
+        "group_name": result["group_name"],
+        "confidence": result["confidence"],
+        "rule": result["explanation"]["rule"],
+    }
+    for i, result in enumerate(results, start=1)
+])
+output.to_csv("predictions.csv", index=False, encoding="utf-8-sig")
+```
+
+`predict_batch(frame, top_k=3)` nhận DataFrame; `predict(profile, top_k=3)`
+nhận một dict hồ sơ. Cả ba dùng chung phần đóng gói kết quả và giữ thứ tự dòng.
+Batch chuyển toàn bộ lô qua preprocessor một lần, thay vì tạo DataFrame và
+tiền xử lý riêng cho từng hồ sơ. Các phương thức không sửa dữ liệu đầu vào.
+
+CSV dùng dấu phẩy, UTF-8 hoặc UTF-8 BOM, dòng đầu là tên cột. Danh sách tên
+chính xác nằm trong `schema.FEATURE_COLUMNS`; xem thêm
+[từ điển dữ liệu](data/data_dictionary.md). Có 16 đặc trưng:
+
+- 8 điểm năng lực/kỹ năng và 6 điểm RIASEC, là số nguyên 1–5.
+- `Đối tượng công việc` và `Môi trường`, là giá trị danh mục dạng chuỗi.
+
+Quy tắc xử lý:
+
+| Đầu vào | Hành vi |
+|---|---|
+| Thứ tự cột bị đảo | Lấy cột theo tên, sắp lại đúng schema |
+| Thiếu một cột đặc trưng | `ValueError` nêu các cột thiếu; không tự tạo cột |
+| Ô trống ở cột có sẵn | Điền median/mode đã học trên Train |
+| MSSV, họ tên, email, ID hoặc cột dư bất kỳ | Loại trước khi gọi preprocessor và mô hình |
+| Nhóm nghề, nghề cụ thể, tên nhóm nghề có sẵn | Loại như các cột ngoài đặc trưng, tránh rò rỉ nhãn |
+| Cột trùng, kể cả sau khi bỏ khoảng trắng quanh tên CSV | `ValueError` trước khi suy luận |
+| 0 hoặc hơn 5.000 hồ sơ | `ValueError`; CSV dừng đọc ở hồ sơ thứ 5.001 |
+| Điểm ngoài 1–5, không nguyên hoặc không phải số | `ValueError` từ preprocessor |
+| Danh mục mới khi suy luận | Mã hóa `-1`, dùng cơ chế xử lý unknown của mô hình |
+| File không tồn tại | `FileNotFoundError` |
+| Sai UTF-8, CSV sai cú pháp hoặc số ô không khớp header | `ValueError` mô tả lỗi |
+
+Thiếu cột khác với ô trống: thiếu cột thường cho thấy file sai biểu mẫu, còn
+ô trống được xử lý bằng thống kê Train. Nếu một dòng có dữ liệu sai, cả lô
+báo lỗi; không trả kết quả từng phần. Kết quả không chứa định danh; đối chiếu
+với đầu vào theo vị trí, không dùng index DataFrame làm định danh.
+
+Mỗi kết quả gồm `prediction`, `group_name`, `confidence`, `top_groups`,
+`probability_kind`, `explanation` và `processed_profile`. `top_k` phải là số
+nguyên dương, được giới hạn ở số lớp đã học. Hai loại độ tin cậy:
+
+- ID3: `node_class_frequency`, bằng số mẫu nhãn được chọn chia cho tổng số
+  mẫu tại nút kết thúc (lá hoặc nút fallback).
+- Naive Bayes: `posterior`, xác suất hậu nghiệm được chuẩn hóa.
+
+Các giá trị này chưa được hiệu chỉnh xác suất; confidence bằng 1 không đảm
+bảo dự đoán luôn đúng. Chỉ nạp `.joblib` từ nguồn tin cậy. Mô hình và JSON
+preprocessor phải đến từ cùng quy trình huấn luyện.
+
+## Thuật toán ID3
+
+ID3 chọn đặc trưng làm giảm độ hỗn tạp của nhãn nhiều nhất. Với tập mẫu S,
+`p(c)` là tỷ lệ mẫu thuộc lớp c:
+
+```text
+H(S) = - Σ p(c) log2(p(c))
+IG(S, A) = H(S) - Σ_v (|S_v| / |S|) H(S_v)
+```
+
+Ví dụ có hai N1 và hai N2: entropy bằng 1 bit. Nếu một đặc trưng chia thành
+hai nhánh thuần N1 và thuần N2, entropy sau chia bằng 0 nên gain bằng 1.
+
+Quy trình trong `src/id3.py`:
+
+1. Lưu nhãn đa số và số mẫu từng lớp tại nút hiện tại.
+2. Tính gain của các đặc trưng còn lại, chọn gain lớn nhất. Nếu hòa trong
+   sai số `1e-12`, ưu tiên đặc trưng đứng trước trong `feature_order`.
+3. Tạo một nhánh cho mỗi giá trị xuất hiện; loại đặc trưng đã chọn và đệ quy.
+4. Dừng khi nút thuần một lớp, hết đặc trưng, không đủ mẫu, đạt độ sâu tối đa
+   hoặc gain không đủ. Lá giữ nhãn đa số; hòa phiếu chọn nhãn xuất hiện trước.
+
+Tham số: `feature_order=None` dùng schema; `min_gain=1e-12`;
+`max_depth=None` không giới hạn; `min_samples_split=2`. Gain không dương
+luôn dừng, kể cả khi đặt `min_gain=0`. `max_depth=0` chỉ tạo nút gốc.
+
+ID3 nhận đặc trưng đã tiền xử lý. Pipeline dùng median/mode của Train để điền
+thiếu, rời rạc hóa điểm `1–2 → low`, `3 → medium`, `4–5 → high` và mã hóa hai
+cột danh mục. Không fit lại preprocessor trên hồ sơ cần dự đoán hoặc Test.
+
+## Cơ chế sinh luật và fallback
+
+`explain_id3(model, record)` đi từ gốc tới lá bằng chính giá trị đặc trưng
+mô hình sử dụng. Mỗi nhánh đi qua trở thành một điều kiện:
+
+```text
+NẾU [đặc trưng A = giá trị a] VÀ [đặc trưng B = giá trị b]
+THÌ [Nhóm nghề = nhãn đa số tại nút kết thúc]
+```
+
+Nếu gặp giá trị chưa có nhánh, quá trình dừng ở nút hiện tại và dùng nhãn đa
+số tại nút đó. `fallback=True`, `unmatched_feature` nêu đặc trưng không khớp;
+luật chỉ chứa những nhánh đã đi qua, không thêm điều kiện giả cho nhánh chưa
+gặp. Nếu gốc là lá, lời giải thích chỉ nêu dự đoán. Các mã danh mục trong luật
+có thể tra bằng `preprocessor.inverse_category_mappings_`.
+
+## Phân tích sai số trên tập Test
+
+Chạy lại với seed 42, Train **2.400**, Validation **800**, Test **800** mẫu.
+Script đối chiếu cả ba tập với dữ liệu thô và xác nhận thống kê preprocessor
+đúng với Train. ID3 dùng tham số mặc định; không điều chỉnh dựa trên Test.
+
+| Kết quả | Giá trị |
+|---|---:|
+| Dự đoán đúng | 750/800 |
+| Accuracy | 93,75% |
+| Dự đoán sai | 50 |
+| Mẫu phải fallback | 6, trong đó 1 mẫu sai |
+| N1 → N2 | 12/200 mẫu N1 (6%) |
+| N2 → N1 | 7/200 mẫu N2 (3,5%) |
+
+N1 là Công nghệ – Kỹ thuật – Phân tích; N2 là Kinh doanh – Tài chính – Quản lý.
+Hai chiều N1/N2 chiếm **19/50 lỗi (38%)**. Phần lớn lỗi không xảy ra ở fallback
+(49/50), nên chỉ bổ sung nhánh unknown sẽ không giải quyết phần lớn sai số.
+
+Ví dụ thực tế: bản ghi **50** trong `data/processed/test.csv` (đếm cả header)
+có nhãn thật N1 nhưng bị dự đoán N2. Logic, tính toán và công nghệ đều `high`,
+đồng thời `RIASEC_I_Nghien_cuu=high` và `RIASEC_E_Thuyet_phuc=high`. Luật đi
+qua đối tượng công việc, nghiên cứu, đồng cảm, thuyết phục và công nghệ rồi
+đến lá N2. Đây là ví dụ hồ sơ có kỹ năng giao thoa giữa hai nhóm; riêng sự
+tương đồng này chưa chứng minh nguyên nhân gây nhầm. Bản ghi 102 là ví dụ
+N1 → N2 có fallback tại `Môi trường`.
+
+Đề xuất thảo luận trong slide: đối chiếu nhãn và hồ sơ giao thoa N1/N2; thử
+`max_depth`/`min_samples_split` trên Validation để hạn chế lá ít mẫu; đánh giá
+trên dữ liệu độc lập. Kết quả hiện tại chỉ mô tả bộ dữ liệu này.
+
+Báo cáo đầy đủ: [REPORT.md](reports/assignment/REPORT.md).
+[id3_errors.csv](reports/assignment/id3_errors.csv) lưu 50 mẫu sai với đặc trưng
+và luật; [test_predictions.csv](reports/assignment/test_predictions.csv) lưu
+toàn bộ 800 kết quả. ID3 trong báo cáo này dùng tham số mặc định; cần phân biệt với cấu hình
+đã chọn trên Validation trong báo cáo triển khai.
+
+## Benchmark
+
+| Thao tác trên 5.000 hồ sơ | Thời gian |
+|---|---:|
+| `predict_batch` — trung vị 3 lần | 0,1374 giây |
+| Gọi `predict` 5.000 lần | 69,7833 giây |
+| Đọc CSV BOM và dự đoán | 0,2843 giây |
+
+Đã so sánh toàn bộ kết quả: batch, đơn lẻ và CSV bằng nhau. Tỷ số thời gian
+đơn lẻ/batch khoảng **508 lần** trong lần đo này; nguyên nhân chính là loại
+bỏ việc tạo DataFrame và tiền xử lý lặp lại cho từng hồ sơ. Đây là so sánh
+hai cách gọi của pipeline hiện tại, không phải so sánh với một bản mã cũ.
+
+Môi trường: Windows 11, Python 3.12.16, pandas 3.1.1. Dữ liệu thô được lặp
+đến 5.000 dòng để đo tốc độ, không phải 5.000 mẫu độc lập để đo accuracy.
+Không tính nạp mô hình hay ghi CSV đầu vào; số đo CSV có tính đọc và phân
+tích file. Hiệu năng thay đổi theo máy và dữ liệu. Số liệu chi tiết ở
+[benchmark.json](reports/assignment/benchmark.json).
+
+## Các file bàn giao
+
+- `src/predict.py`: batch/CSV, chọn đúng đặc trưng, confidence, docstring.
+- `src/id3.py`: docstring tham số, đầu vào/đầu ra, điều kiện dừng và fallback.
+- `scripts/assignment_report.py`: tái lập phân tích sai số và benchmark.
+- `tests/test_predict.py`, `tests/test_assignment_report.py`: kiểm thử mới.
+- `reports/assignment/`: báo cáo Markdown, JSON và CSV dùng cho slide.

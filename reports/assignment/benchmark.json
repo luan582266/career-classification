@@ -1,0 +1,18 @@
+{
+  "rows": 5000,
+  "batch_seconds_runs": [
+    0.13741990004200488,
+    0.12727619998622686,
+    0.19234330009203404
+  ],
+  "batch_seconds_median": 0.13741990004200488,
+  "single_seconds": 69.78329269995447,
+  "csv_seconds": 0.28430529998149723,
+  "speedup": 507.81067864715334,
+  "rows_per_second": 36384.83217111684,
+  "python": "3.12.16",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "pandas": "3.1.1",
+  "model": "ID3 default parameters",
+  "note": "5.000 dòng lặp từ raw survey để đo tốc độ; không phải tập đánh giá mới. Batch: trung vị 3 lần; đơn lẻ và CSV: 1 lần; không tính nạp mô hình/ghi CSV."
+}

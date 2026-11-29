@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "created_at": "2026-11-29T03:14:50+00:00",
+  "created_at": "2026-11-29T03:55:58+00:00",
   "selected_model": "id3",
   "selection": {
     "metric": "macro_f1",
@@ -40,7 +40,7 @@
   "models": {
     "id3": {
       "artifact": "models/id3.joblib",
-      "artifact_sha256": "60ab07e5e8bf4475daf04f956306f648f89b227d6deccb9d8f9808af2983c85c",
+      "artifact_sha256": "aef5921a79385003376ee0853742d9c79aa8046eea68b2769db687fc69d30c0e",
       "params": {
         "max_depth": 6,
         "min_samples_split": 5
@@ -164,7 +164,7 @@
     },
     "naive_bayes": {
       "artifact": "models/naive_bayes.joblib",
-      "artifact_sha256": "6c61a8fbb0ac27ee6acafe56f0c7eaee167c44108187f5256ac81268bd0ad7df",
+      "artifact_sha256": "0d4d6df52b7147c3d3fe55945d751aa9def57b0e145497097692ae009e751139",
       "params": {
         "alpha": 0.5
       },
@@ -361,9 +361,9 @@
   },
   "random_seed": 42,
   "environment": {
-    "python": "3.13.5",
+    "python": "3.12.16",
     "pandas": "3.1.1",
-    "numpy": "2.5.4",
+    "numpy": "2.5.5",
     "scikit-learn": "1.9.1",
     "joblib": "1.6.0"
   }

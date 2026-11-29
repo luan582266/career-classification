@@ -12,6 +12,7 @@ tại nút kết thúc, Naive Bayes dùng xác suất hậu nghiệm đã chuẩ
 
 from __future__ import annotations
 
+import csv
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -22,8 +23,11 @@ import pandas as pd
 from . import config, schema
 from .artifacts import artifact_from_payload, is_artifact_payload
 from .id3 import ID3Classifier
+from .data_io import check_duplicate_columns
 from .naive_bayes import UNKNOWN_VALUE, CategoricalNaiveBayes
 from .preprocess import SurveyPreprocessor
+
+MAX_BATCH_SIZE = 5000
 
 
 # Quy đổi mã nhóm nghề (N1-N4) sang tên nhóm nghề đầy đủ bằng tiếng Việt.
@@ -56,6 +60,16 @@ def explain_id3(model: ID3Classifier, record: Mapping[str, Any]) -> dict[str, An
     Các điều kiện là giá trị thực tế mô hình sử dụng. low ứng với 1–2,
     medium ứng với 3, high ứng với 4–5. Nhánh chưa gặp được ghi riêng,
     chỉ các nhánh đã đi qua mới xuất hiện trong chuỗi điều kiện.
+
+    Args:
+        model: ID3 đã fit, có class_counts tại mỗi nút.
+        record: Mapping đặc trưng đã tiền xử lý.
+
+    Returns:
+        prediction, path, fallback, unmatched_feature và luật NẾU–THÌ.
+
+    Raises:
+        RuntimeError: ID3 chưa được huấn luyện.
     """
     node, path, unmatched_feature = _trace_id3(model, record)
     outcome = f"[Nhóm nghề = {node.prediction} ({_group_name(node.prediction)})]"
@@ -92,6 +106,14 @@ def explain_naive_bayes(
     log P(x_j|nhóm so sánh), dùng đúng Laplace và unknown của mô hình.
     top_features chứa tối đa ba đóng góp dương theo thứ tự giảm dần.
     Tổng prior_log_odds và mọi contributions bằng log_odds hậu nghiệm.
+
+    Args:
+        model: Naive Bayes đã fit.
+        record: Mapping đặc trưng đã tiền xử lý.
+
+    Returns:
+        Nhãn dự đoán, đối thủ, log-odds và đóng góp của từng đặc trưng.
+        Mô hình một lớp không có đối thủ, các log-odds tương ứng là None.
     """
     prediction = model.predict_one(record)
     competitors = [label for label in model.classes_ if label != prediction]
@@ -151,7 +173,7 @@ def explain_naive_bayes(
 
 
 class PredictionPipeline:
-    """Dùng lại preprocessor đã fit, trả xếp hạng và giải thích cho một hồ sơ.
+    """Dùng lại preprocessor đã fit, trả xếp hạng và giải thích cho hồ sơ.
 
     Hồ sơ cần đủ khóa đặc trưng. Giá trị None hoặc ô trống được bộ tiền
     xử lý điền theo thống kê huấn luyện. Danh mục mới được mã hóa thành -1.
@@ -163,6 +185,17 @@ class PredictionPipeline:
         model: ID3Classifier | CategoricalNaiveBayes,
         preprocessor: SurveyPreprocessor,
     ) -> None:
+        """Khởi tạo pipeline với các artifact từ cùng một lần huấn luyện.
+
+        Args:
+            model: ID3 hoặc Naive Bayes đã fit.
+            preprocessor: Bộ tiền xử lý đã fit trên Train của mô hình.
+
+        Raises:
+            TypeError: Loại mô hình không được hỗ trợ.
+            RuntimeError: Mô hình hoặc preprocessor chưa fit.
+            ValueError: Đặc trưng mô hình không có trong preprocessor.
+        """
         if not isinstance(model, (ID3Classifier, CategoricalNaiveBayes)):
             raise TypeError("Mô hình phải là ID3Classifier hoặc CategoricalNaiveBayes.")
         if not preprocessor.is_fitted:
@@ -185,16 +218,95 @@ class PredictionPipeline:
 
         probability của ID3 là tỷ lệ nhãn ở nút kết thúc. Danh sách vẫn
         chứa các lớp học được có tỷ lệ 0 khi top_k lớn hơn số lớp tại nút.
+
+        Args:
+            profile: Hồ sơ thô đủ các khóa trong schema.FEATURE_COLUMNS.
+            top_k: Số nhóm đứng đầu cần trả về, là số nguyên dương.
+
+        Returns:
+            Nhãn, tên nhóm, confidence, top_groups, giải thích và đặc trưng đã xử lý.
+
+        Raises:
+            TypeError: profile không phải mapping.
+            ValueError: top_k hoặc dữ liệu đặc trưng không hợp lệ.
+        """
+        if not isinstance(profile, Mapping):
+            raise TypeError("Hồ sơ phải là một mapping tên đặc trưng tới giá trị.")
+        return self.predict_batch(pd.DataFrame([dict(profile)]), top_k=top_k)[0]
+
+    def predict_batch(self, frame: pd.DataFrame, *, top_k: int = 3) -> list[dict[str, Any]]:
+        """Dự đoán 1–5.000 hồ sơ, tiền xử lý toàn bộ lô đúng một lần.
+
+        Args:
+            frame: Dữ liệu thô. Thứ tự cột tùy ý; chỉ FEATURE_COLUMNS được
+                chuyển tới preprocessor. Cột định danh, nhãn và cột dư bị loại.
+                Ô trống được điền theo Train; thiếu cả cột là lỗi.
+            top_k: Số nhóm đứng đầu, nguyên dương, cắt ở số lớp mô hình đã học.
+
+        Returns:
+            Danh sách kết quả cùng cấu trúc predict, theo thứ tự vị trí dòng.
+            Không sửa frame và không sao chép thông tin định danh vào kết quả.
+
+        Raises:
+            TypeError: frame không phải DataFrame.
+            ValueError: Lô rỗng, quá 5.000 dòng, cột trùng/thiếu hoặc điểm sai.
         """
         if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
             raise ValueError("top_k phải là số nguyên dương.")
-        if not isinstance(profile, Mapping):
-            raise TypeError("Hồ sơ phải là một mapping tên đặc trưng tới giá trị.")
-        frame = pd.DataFrame([dict(profile)])
-        transformed = self.preprocessor.transform(frame)
-        feature_columns = list(self.model.feature_order)
-        records = transformed[feature_columns].to_dict(orient="records")
-        record = records[0]
+        if not isinstance(frame, pd.DataFrame):
+            raise TypeError("Lô hồ sơ phải là một DataFrame.")
+        if not 1 <= len(frame) <= MAX_BATCH_SIZE:
+            raise ValueError(f"Lô phải chứa từ 1 đến {MAX_BATCH_SIZE} hồ sơ.")
+        check_duplicate_columns(frame.columns)
+        missing = [col for col in schema.FEATURE_COLUMNS if col not in frame.columns]
+        if missing:
+            raise ValueError(f"Thiếu các cột bắt buộc: {missing}")
+        features = frame.loc[:, schema.FEATURE_COLUMNS].copy()
+        transformed = self.preprocessor.transform(features)
+        records = transformed.loc[:, list(self.model.feature_order)].to_dict(orient="records")
+        return [self._predict_processed(record, top_k=top_k) for record in records]
+
+    def predict_csv(self, file_path: str | Path, *, top_k: int = 3) -> list[dict[str, Any]]:
+        """Đọc CSV UTF-8/BOM và dự đoán tối đa 5.000 hồ sơ.
+
+        Args:
+            file_path: Đường dẫn CSV phân cách bằng dấu phẩy, dòng đầu là tên cột.
+                Khoảng trắng quanh tên cột được loại. Ô rỗng được coi là thiếu.
+            top_k: Số nhóm đứng đầu trong mỗi kết quả (như predict_batch).
+
+        Returns:
+            Kết quả theo thứ tự dòng CSV, không chứa định danh.
+
+        Raises:
+            FileNotFoundError: Không tìm thấy file.
+            ValueError: CSV rỗng, sai mã hóa/định dạng, trùng/thiếu cột hoặc
+                có quá 5.000 hồ sơ. Dừng đọc ngay khi gặp hồ sơ thứ 5.001.
+        """
+        try:
+            with Path(file_path).open(encoding="utf-8-sig", newline="") as handle:
+                reader = csv.reader(handle, strict=True)
+                header = next(reader, None)
+                if not header or not any(name.strip() for name in header):
+                    raise ValueError("File CSV không có tiêu đề.")
+                header = [name.strip() for name in header]
+                check_duplicate_columns(header)
+                rows = []
+                for row in reader:
+                    if not row:
+                        continue
+                    if len(row) != len(header):
+                        raise ValueError(f"Dòng CSV {reader.line_num} có số cột không khớp tiêu đề.")
+                    rows.append([value if value != "" else None for value in row])
+                    if len(rows) > MAX_BATCH_SIZE:
+                        raise ValueError(f"CSV không được vượt quá {MAX_BATCH_SIZE} hồ sơ.")
+        except UnicodeDecodeError as error:
+            raise ValueError("Không thể đọc file CSV với mã hóa UTF-8.") from error
+        except csv.Error as error:
+            raise ValueError(f"File CSV sai định dạng: {error}") from error
+        return self.predict_batch(pd.DataFrame(rows, columns=header), top_k=top_k)
+
+    def _predict_processed(self, record: Mapping[str, Any], *, top_k: int) -> dict[str, Any]:
+        """Đóng gói kết quả một bản ghi đã xử lý; top_k đã được kiểm tra."""
         if isinstance(self.model, ID3Classifier):
             node, _, _ = _trace_id3(self.model, record)
             total = sum(node.class_counts.values())
@@ -225,6 +337,8 @@ class PredictionPipeline:
 
         return {
             "prediction": prediction,
+            "group_name": _group_name(prediction),
+            "confidence": probabilities[prediction],
             "top_groups": top_groups,
             "probability_kind": probability_kind,
             "explanation": explanation,
@@ -246,6 +360,19 @@ def load_pipeline(
     nên preprocessor_path để None sẽ dùng chính bộ tiền xử lý đó (đảm bảo cùng lần huấn
     luyện). Với tệp joblib kiểu cũ chỉ chứa mô hình, bộ tiền xử lý được nạp từ
     preprocessor_path (mặc định models/preprocessor.json).
+
+    Args:
+        model_name: 'id3' hoặc 'naive_bayes'.
+        model_path: Artifact joblib tùy chọn; None dùng src.config.
+        preprocessor_path: JSON trạng thái SurveyPreprocessor đã fit.
+
+    Returns:
+        PredictionPipeline sẵn sàng dự đoán đơn lẻ hoặc CSV hàng loạt.
+
+    Raises:
+        ValueError: model_name không hợp lệ.
+        FileNotFoundError: Thiếu một trong các artifact.
+        TypeError: Artifact không chứa đúng loại mô hình đã yêu cầu.
     """
     model_types = {"id3": ID3Classifier, "naive_bayes": CategoricalNaiveBayes}
     if model_name not in model_types:

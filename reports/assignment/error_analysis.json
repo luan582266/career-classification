@@ -1,0 +1,79 @@
+{
+  "samples": 800,
+  "errors": 50,
+  "accuracy": 0.9375,
+  "confusions": [
+    {
+      "actual": "N1",
+      "predicted": "N2",
+      "count": 12,
+      "rate_within_actual": 0.06
+    },
+    {
+      "actual": "N2",
+      "predicted": "N1",
+      "count": 7,
+      "rate_within_actual": 0.035
+    },
+    {
+      "actual": "N2",
+      "predicted": "N4",
+      "count": 6,
+      "rate_within_actual": 0.03
+    },
+    {
+      "actual": "N4",
+      "predicted": "N3",
+      "count": 6,
+      "rate_within_actual": 0.03
+    },
+    {
+      "actual": "N3",
+      "predicted": "N1",
+      "count": 5,
+      "rate_within_actual": 0.025
+    },
+    {
+      "actual": "N2",
+      "predicted": "N3",
+      "count": 3,
+      "rate_within_actual": 0.015
+    },
+    {
+      "actual": "N3",
+      "predicted": "N2",
+      "count": 3,
+      "rate_within_actual": 0.015
+    },
+    {
+      "actual": "N4",
+      "predicted": "N2",
+      "count": 3,
+      "rate_within_actual": 0.015
+    },
+    {
+      "actual": "N1",
+      "predicted": "N3",
+      "count": 2,
+      "rate_within_actual": 0.01
+    },
+    {
+      "actual": "N3",
+      "predicted": "N4",
+      "count": 2,
+      "rate_within_actual": 0.01
+    },
+    {
+      "actual": "N4",
+      "predicted": "N1",
+      "count": 1,
+      "rate_within_actual": 0.005
+    }
+  ],
+  "train_samples": 2400,
+  "validation_samples": 800,
+  "training_seconds": 0.03295809996780008,
+  "seed": 42,
+  "fallback_count": 6,
+  "fallback_errors": 1
+}

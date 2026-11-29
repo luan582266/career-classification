@@ -178,3 +178,113 @@ def test_loading_errors(tmp_path):
         load_pipeline("invalid")
     with pytest.raises(FileNotFoundError):
         load_pipeline("id3", model_path=tmp_path / "missing.joblib")
+
+
+@pytest.mark.parametrize("model_type", [ID3Classifier, CategoricalNaiveBayes])
+def test_batch_matches_single_and_strips_identifiers(training_data, model_type, monkeypatch):
+    frame, preprocessor, rows, labels = training_data
+    pipeline = PredictionPipeline(model_type().fit(rows, labels), preprocessor)
+    expected = [pipeline.predict(row) for row in frame.to_dict("records")]
+    supplied = frame.copy()
+    supplied["MSSV"] = "must never reach preprocessing"
+    supplied["Email"] = "private@example.com"
+    supplied[schema.TARGET_COLUMN] = "N4"
+    supplied = supplied.loc[:, supplied.columns[::-1]]
+    original = supplied.copy(deep=True)
+    transform = preprocessor.transform
+    calls = []
+
+    def checked_transform(data):
+        calls.append(list(data.columns))
+        return transform(data)
+
+    monkeypatch.setattr(preprocessor, "transform", checked_transform)
+    actual = pipeline.predict_batch(supplied)
+    assert actual == expected
+    assert [result["prediction"] for result in actual] == ["N1", "N1", "N1", "N2", "N2", "N2"]
+    assert calls == [list(schema.FEATURE_COLUMNS)]
+    assert all(result["confidence"] == result["top_groups"][0]["probability"] for result in actual)
+    assert all(set(result["processed_profile"]) == set(schema.FEATURE_COLUMNS) for result in actual)
+    pd.testing.assert_frame_equal(supplied, original)
+
+
+def test_batch_limits_and_validation(training_data):
+    frame, preprocessor, rows, labels = training_data
+    pipeline = PredictionPipeline(ID3Classifier().fit(rows, labels), preprocessor)
+    large = pd.concat([frame.iloc[[0]]] * 5000, ignore_index=True)
+    assert len(pipeline.predict_batch(large)) == 5000
+    for invalid in (frame.iloc[:0], pd.concat([large, frame.iloc[[0]]])):
+        with pytest.raises(ValueError):
+            pipeline.predict_batch(invalid)
+    missing = schema.FEATURE_COLUMNS[0]
+    with pytest.raises(ValueError, match=missing):
+        pipeline.predict_batch(frame.drop(columns=missing))
+    with pytest.raises(ValueError, match="trùng"):
+        pipeline.predict_batch(pd.concat([frame, frame.iloc[:, [0]]], axis=1))
+    with pytest.raises(TypeError):
+        pipeline.predict_batch([])
+    with pytest.raises(ValueError):
+        pipeline.predict_batch(frame, top_k=True)
+    invalid = frame.copy()
+    invalid.iloc[0, 0] = 6
+    with pytest.raises(ValueError):
+        pipeline.predict_batch(invalid)
+
+
+def test_csv_bom_reordering_missing_and_duplicate_headers(training_data, tmp_path):
+    frame, preprocessor, rows, labels = training_data
+    pipeline = PredictionPipeline(ID3Classifier().fit(rows, labels), preprocessor)
+    path = tmp_path / "input.csv"
+    frame.loc[:, frame.columns[::-1]].to_csv(path, index=False, encoding="utf-8-sig")
+    assert pipeline.predict_csv(path) == pipeline.predict_batch(frame)
+    frame.drop(columns=frame.columns[0]).to_csv(path, index=False)
+    with pytest.raises(ValueError, match=frame.columns[0]):
+        pipeline.predict_csv(path)
+    path.write_text("a,a\n1,2\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="trùng"):
+        pipeline.predict_csv(path)
+    for contents in ("", "a\n", 'a,b\n"unterminated'):
+        path.write_text(contents, encoding="utf-8")
+        with pytest.raises(ValueError):
+            pipeline.predict_csv(path)
+    path.write_bytes(b"\xff\xfe\x00")
+    with pytest.raises(ValueError, match="UTF-8"):
+        pipeline.predict_csv(path)
+    with pytest.raises(FileNotFoundError):
+        pipeline.predict_csv(tmp_path / "missing.csv")
+
+
+def test_batch_missing_cells_follow_training_statistics(training_data):
+    frame, preprocessor, rows, labels = training_data
+    pipeline = PredictionPipeline(ID3Classifier().fit(rows, labels), preprocessor)
+    missing = frame.copy()
+    missing.iloc[0, 0] = float("nan")
+    missing.loc[0, schema.CATEGORICAL_FEATURES[0]] = None
+    assert pipeline.predict_batch(missing)[0] == pipeline.predict(missing.iloc[0].to_dict())
+
+
+def test_csv_row_limit_and_uneven_records(training_data, tmp_path):
+    frame, preprocessor, rows, labels = training_data
+    pipeline = PredictionPipeline(ID3Classifier().fit(rows, labels), preprocessor)
+    path = tmp_path / "batch.csv"
+    large = pd.concat([frame.iloc[[0]]] * 5000, ignore_index=True)
+    large.to_csv(path, index=False)
+    assert len(pipeline.predict_csv(path)) == 5000
+    pd.concat([large, frame.iloc[[0]]]).to_csv(path, index=False)
+    with pytest.raises(ValueError, match="5000"):
+        pipeline.predict_csv(path)
+    for contents in ("a,b\n1\n", "a,b\n1,2,3\n", " a ,a\n1,2\n"):
+        path.write_text(contents, encoding="utf-8")
+        with pytest.raises(ValueError):
+            pipeline.predict_csv(path)
+
+
+def test_id3_confidence_uses_terminal_node_frequencies(training_data):
+    frame, preprocessor, rows, labels = training_data
+    pipeline = PredictionPipeline(ID3Classifier(max_depth=0).fit(rows, labels), preprocessor)
+    result = pipeline.predict_batch(frame, top_k=1)[0]
+    assert result["prediction"] == "N1"
+    assert result["group_name"] == schema.CAREER_GROUP_NAMES["N1"]
+    assert result["confidence"] == 0.5
+    assert result["top_groups"][0]["probability"] == 0.5
+    assert result["probability_kind"] == "node_class_frequency"

@@ -24,6 +24,13 @@ class Node:
     phân nhánh đa giá trị, ví dụ Holland có thể tách thành R, I, A, S, E, C.
     ``prediction`` lưu nhãn đa số tại nút để dự phòng khi dự đoán gặp giá trị
     đặc trưng chưa xuất hiện trong dữ liệu huấn luyện.
+
+    Attributes:
+        prediction: Nhãn đa số; hòa phiếu chọn nhãn xuất hiện trước trong Train.
+        feature: Tên đặc trưng dùng phân nhánh, None nếu là lá.
+        children: Ánh xạ giá trị đặc trưng tới nút con.
+        class_counts: Số mẫu của từng nhãn tại nút; dùng tính confidence.
+        depth: Độ sâu tính từ gốc (gốc bằng 0).
     """
 
     prediction: Label
@@ -44,6 +51,12 @@ def entropy(labels: Iterable[Label]) -> float:
     """Tính entropy cơ số 2 của một tập nhãn.
 
     Với tập rỗng hoặc chỉ có một nhãn, entropy bằng 0.
+
+    Args:
+        labels: Iterable nhãn hashable, có thể là generator.
+
+    Returns:
+        H(S) = -sum(p * log2(p)), đơn vị bit, không âm.
     """
     label_list = list(labels)
     if not label_list:
@@ -67,6 +80,18 @@ def information_gain(
     """Tính Information Gain khi tách ``rows`` theo ``feature``.
 
     Công thức: ``IG(S, A) = H(S) - Σ(|S_v| / |S|) * H(S_v)``.
+
+    Args:
+        rows: Các mapping đặc trưng rời rạc; phải có khóa feature.
+        labels: Nhãn cùng thứ tự và cùng số lượng với rows.
+        feature: Tên đặc trưng cần đánh giá.
+
+    Returns:
+        Mức giảm entropy (bit); trả 0 cho tập rỗng.
+
+    Raises:
+        ValueError: Số dòng và số nhãn khác nhau.
+        KeyError: Một dòng thiếu feature.
     """
     _validate_rows_and_labels(rows, labels)
     if not rows:
@@ -105,6 +130,18 @@ def select_best_feature(
     Các đặc trưng được duyệt đúng theo ``feature_order`` (mặc định là
     ``schema.FEATURES``). Khi gain bằng nhau trong sai số số thực, đặc trưng
     xuất hiện trước sẽ được giữ lại.
+
+    Args:
+        rows: Các bản ghi có đủ đặc trưng ứng viên.
+        labels: Nhãn tương ứng với từng bản ghi.
+        feature_order: Danh sách ứng viên không trùng, mặc định schema.FEATURES.
+
+    Returns:
+        Tên đặc trưng có Information Gain lớn nhất (sai số hòa 1e-12).
+
+    Raises:
+        ValueError: Danh sách ứng viên rỗng/trùng hoặc số nhãn không khớp.
+        KeyError: Một dòng thiếu đặc trưng ứng viên.
     """
     best_feature, _ = _select_best_feature_with_gain(rows, labels, feature_order)
     return best_feature
@@ -140,7 +177,11 @@ def _select_best_feature_with_gain(
 
 
 class ID3Classifier:
-    """Bộ phân lớp ID3 hỗ trợ đặc trưng phân loại và nhánh đa giá trị."""
+    """Bộ phân lớp ID3 hỗ trợ đặc trưng phân loại và nhánh đa giá trị.
+
+    Đầu vào phải được rời rạc hóa trước; lớp này không tự điền ô trống hoặc
+    chia khoảng điểm. root là None trước fit, sau fit chứa cây Node.
+    """
 
     # Khởi tạo bộ phân lớp ID3 với thứ tự đặc trưng và các siêu tham số dừng chia nhánh (min_gain, max_depth, min_samples_split).
     def __init__(
@@ -151,6 +192,19 @@ class ID3Classifier:
         max_depth: int | None = None,
         min_samples_split: int = 2,
     ) -> None:
+        """Cấu hình cây, chưa huấn luyện.
+
+        Args:
+            feature_order: Thứ tự xét đặc trưng và xử lý hòa gain; None dùng
+                schema.FEATURES. Phải không rỗng và không trùng tên.
+            min_gain: Gain tối thiểu để tách, mặc định 1e-12. Gain không dương
+                luôn dừng dù min_gain bằng 0.
+            max_depth: Độ sâu tối đa; None không giới hạn, 0 chỉ tạo nút gốc.
+            min_samples_split: Số mẫu tối thiểu để xét tách nút, nguyên >= 2.
+
+        Raises:
+            ValueError: Thứ tự đặc trưng hoặc tham số dừng không hợp lệ.
+        """
         if feature_order is None:
             self.feature_order = _schema_feature_order()
         else:
@@ -181,7 +235,20 @@ class ID3Classifier:
         rows: Sequence[Record],
         labels: Sequence[Label],
     ) -> "ID3Classifier":
-        """Huấn luyện cây ID3 từ các bản ghi rời rạc và nhãn tương ứng."""
+        """Huấn luyện cây ID3 từ các bản ghi rời rạc và nhãn tương ứng.
+
+        Args:
+            rows: Sequence không rỗng, đủ khóa trong feature_order; giá trị
+                đặc trưng phải hashable. Cột ngoài feature_order bị bỏ qua.
+            labels: Sequence nhãn hashable, cùng số lượng và thứ tự với rows.
+
+        Returns:
+            Chính đối tượng classifier để hỗ trợ gọi nối tiếp.
+
+        Raises:
+            ValueError: Dữ liệu rỗng hoặc số nhãn khác số dòng.
+            KeyError: Thiếu đặc trưng yêu cầu trong một dòng.
+        """
         _validate_rows_and_labels(rows, labels)
         if not rows:
             raise ValueError("Không thể huấn luyện ID3 với tập dữ liệu rỗng.")
@@ -208,6 +275,15 @@ class ID3Classifier:
 
         Khi gặp giá trị mới hoặc thiếu đặc trưng tại một nhánh, mô hình trả về
         nhãn đa số đã lưu ở nút hiện tại thay vì phát sinh lỗi.
+
+        Args:
+            row: Mapping đặc trưng đã tiền xử lý, không phải hồ sơ thô.
+
+        Returns:
+            Nhãn đa số tại lá hoặc nút fallback đầu tiên.
+
+        Raises:
+            RuntimeError: Chưa fit mô hình.
         """
         if self.root is None:
             raise RuntimeError("Mô hình chưa được huấn luyện. Hãy gọi fit() trước.")
@@ -224,7 +300,17 @@ class ID3Classifier:
 
     # Dự đoán nhãn lần lượt cho một danh sách nhiều bản ghi đầu vào.
     def predict(self, rows: Iterable[Record]) -> list[Label]:
-        """Dự đoán nhãn cho nhiều bản ghi theo thứ tự đầu vào."""
+        """Dự đoán nhãn cho nhiều bản ghi theo thứ tự đầu vào.
+
+        Args:
+            rows: Iterable mapping đã tiền xử lý, có thể là generator.
+
+        Returns:
+            Danh sách nhãn cùng thứ tự; iterable rỗng trả danh sách rỗng.
+
+        Raises:
+            RuntimeError: Chưa fit khi thực hiện dự đoán một bản ghi.
+        """
         return [self.predict_one(row) for row in rows]
 
     # Xuất toàn bộ cấu trúc cây ID3 thành từ điển (dict) lồng nhau độc lập để lưu trữ hoặc hiển thị.
@@ -233,6 +319,12 @@ class ID3Classifier:
 
         Mỗi nút lưu nhãn đa số, đặc trưng, số lượng từng nhãn, độ sâu và
         các nhánh con. Khóa nhánh giữ nguyên kiểu giá trị của đặc trưng.
+
+        Returns:
+            Bản sao cấu trúc cây bằng dict; thay đổi dict không sửa cây.
+
+        Raises:
+            RuntimeError: Chưa fit mô hình.
         """
         if self.root is None:
             raise RuntimeError("Mô hình chưa được huấn luyện. Hãy gọi fit() trước.")
@@ -311,6 +403,11 @@ class ID3Classifier:
         available_features: tuple[str, ...],
         depth: int,
     ) -> Node:
+        """Tạo cây con từ rows/labels, các đặc trưng còn lại và độ sâu hiện tại.
+
+        Mỗi nút lưu thống kê nhãn trước khi xét điều kiện dừng. Chọn gain cao
+        nhất, loại đặc trưng đã chọn và đệ quy cho từng giá trị xuất hiện.
+        """
         class_counts = dict(Counter(labels))
         node = Node(
             prediction=_majority_label(labels),
