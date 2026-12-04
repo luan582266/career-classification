@@ -655,6 +655,7 @@ def benchmark_latency(
     }
 
 
+# Khởi tạo bộ phân tích tham số dòng lệnh (CLI) cho huấn luyện, kiểm tra tái lập và benchmark.
 def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Huấn luyện mô hình phân loại nhóm nghề (ID3 & Naive Bayes), kiểm tra tái lập và đo tốc độ suy luận."
@@ -707,6 +708,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# In tóm tắt bảng điểm Grid Search, mô hình được chọn và đường dẫn các artifact đã lưu ra màn hình.
 def _print_training_summary(result: TrainingResult) -> None:
     for name, search in result.searches.items():
         print(f"\n=== Grid Search {name} (Macro F1 trên Validation) ===")
@@ -720,6 +722,7 @@ def _print_training_summary(result: TrainingResult) -> None:
     print(f"Đã lưu manifest: {result.manifest_path}")
 
 
+# In báo cáo kết quả kiểm tra tính tái lập giữa các lần chạy và đối chiếu với manifest đã lưu.
 def _print_reproducibility_report(report: Mapping[str, Any]) -> None:
     print(f"\n=== Kiểm tra tính tái lập (seed={report['seed']}, repeats={report['repeats']}) ===")
     for check_name, ok in report["checks"].items():
@@ -731,6 +734,7 @@ def _print_reproducibility_report(report: Mapping[str, Any]) -> None:
     print(f"Kết luận tái lập: {verdict}")
 
 
+# In báo cáo kết quả đo thời gian suy luận đơn lẻ (< 50 ms) và tệp 5.000 dòng (< 2 s) của từng mô hình.
 def _print_benchmark_report(report: Mapping[str, Any]) -> None:
     thresholds = report["thresholds"]
     print(

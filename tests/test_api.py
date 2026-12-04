@@ -1,7 +1,6 @@
 import io
 import json
 import unittest
-from pathlib import Path
 
 from app import ALL_FIELDS, app
 
@@ -34,16 +33,35 @@ class TestCareerClassificationAPI(unittest.TestCase):
         self.client = app.test_client()
 
     # -------------------- 1. KIỂM THỬ GIAO DIỆN WEB --------------------
-    def test_index_serves_all_three_screens(self):
+    def test_index_serves_two_balanced_tabs_without_model_selector(self):
         res = self.client.get("/")
         self.assertEqual(res.status_code, 200)
         html = res.data.decode("utf-8")
         self.assertIn("panel-survey", html)
         self.assertIn("panel-batch", html)
-        self.assertIn("panel-reports", html)
-        self.assertIn("f1-comparison-chart", html)
+        self.assertNotIn("panel-reports", html)
+        self.assertNotIn("batch-model-select", html)
+        self.assertNotIn("select-model", html)
+        self.assertIn('id="survey-result-content" hidden', html)
+        self.assertIn('id="batch-result-content" hidden', html)
 
     # -------------------- 2. KIỂM THỬ /api/predict --------------------
+    def test_predict_default_both_models_success(self):
+        payload = build_valid_profile()
+        del payload["model"]
+        res = self.client.post(
+            "/api/predict",
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        self.assertEqual(data["model"], "both")
+        self.assertEqual(data["prediction"], "N1")
+        self.assertEqual(len(data["top_groups"]), 4)
+        self.assertEqual(len(data["top_careers"]), 5)
+        self.assertIn("id3", data["models"])
+        self.assertIn("naive_bayes", data["models"])
     def test_predict_id3_success(self):
         payload = build_valid_profile(model="id3")
         res = self.client.post(
@@ -59,11 +77,25 @@ class TestCareerClassificationAPI(unittest.TestCase):
         self.assertIn("path", data["explanation"])
 
     def test_predict_naive_bayes_success(self):
-        payload = build_valid_profile(model="naive_bayes")
-        payload["Đối tượng công việc"] = "Học sinh - sinh viên"
-        payload["Môi trường"] = "Tương tác - hợp tác"
-        payload["Đồng cảm"] = 5
-        payload["RIASEC_S_Xa_hoi"] = 5
+        payload = {
+            "Khả năng tư duy logic": 3,
+            "Năng lực tính toán và phân tích số liệu": 2,
+            "Công nghệ": 2,
+            "Sáng tạo": 3,
+            "Giao tiếp": 5,
+            "Tổ chức": 4,
+            "Cẩn thận": 4,
+            "Đồng cảm": 5,
+            "RIASEC_R_Thuc_hanh": 2,
+            "RIASEC_I_Nghien_cuu": 3,
+            "RIASEC_A_Nghe_thuat": 3,
+            "RIASEC_S_Xa_hoi": 5,
+            "RIASEC_E_Thuyet_phuc": 3,
+            "RIASEC_C_Quy_cu": 3,
+            "Đối tượng công việc": "Học sinh - sinh viên",
+            "Môi trường": "Tương tác - hợp tác",
+            "model": "naive_bayes",
+        }
 
         res = self.client.post(
             "/api/predict",
@@ -73,6 +105,8 @@ class TestCareerClassificationAPI(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         data = res.get_json()
         self.assertEqual(data["prediction"], "N4")
+        self.assertEqual(len(data["top_groups"]), 4)
+        self.assertEqual(len(data["top_careers"]), 5)
         self.assertIn("top_features", data["explanation"])
         self.assertGreater(len(data["explanation"]["top_features"]), 0)
 
@@ -142,6 +176,15 @@ class TestCareerClassificationAPI(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 400)
 
+    def test_batch_predict_over_8mb_returns_413(self):
+        big = b"a" * (8 * 1024 * 1024 + 1024)
+        res = self.client.post(
+            "/api/batch-predict",
+            data={"file": (io.BytesIO(big), "big.csv")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(res.status_code, 413)
+
     def test_batch_predict_no_file_returns_400(self):
         res = self.client.post(
             "/api/batch-predict",
@@ -150,33 +193,21 @@ class TestCareerClassificationAPI(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 400)
 
-    # -------------------- 4. KIỂM THỬ /api/reports & FIGURES --------------------
-    def test_api_reports_returns_metrics_and_figures(self):
-        figures_dir = Path("reports/figures")
-        figures_dir.mkdir(parents=True, exist_ok=True)
-        temp_img = figures_dir / "pytest_cm_sample.png"
-        png_header = b"\x89PNG\r\n\x1a\n"
-        temp_img.write_bytes(png_header)
+    # -------------------- 3b. KIỂM THỬ /api/health & /api/template --------------------
+    def test_health_endpoint(self):
+        res = self.client.get("/api/health")
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        self.assertIn("status", data)
+        self.assertIn("models_loaded", data)
 
-        try:
-            res = self.client.get("/api/reports")
-            self.assertEqual(res.status_code, 200)
-            data = res.get_json()
-            self.assertEqual(data["status"], "success")
-            self.assertGreaterEqual(len(data["metrics"]), 2)
-            self.assertIn("f1_score", data["metrics"][0])
-
-            matched = [f for f in data["figures"] if f["name"] == "pytest_cm_sample.png"]
-            self.assertEqual(len(matched), 1)
-
-            img_res = self.client.get(matched[0]["url"])
-            self.assertEqual(img_res.status_code, 200)
-            self.assertEqual(img_res.data, png_header)
-            img_res.close()
-        finally:
-            if temp_img.exists():
-                temp_img.unlink()
-
+    def test_template_download_has_all_columns(self):
+        res = self.client.get("/api/template")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("text/csv", res.mimetype)
+        header = res.data.decode("utf-8-sig").splitlines()[0].split(",")
+        self.assertEqual(header, list(ALL_FIELDS))
+        res.close()
 
 if __name__ == "__main__":
     unittest.main()

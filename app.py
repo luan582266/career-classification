@@ -1,4 +1,4 @@
-"""Ứng dụng Flask: dự đoán nhóm nghề, tải CSV mẫu và xem báo cáo đánh giá mô hình.
+"""Ứng dụng Flask: tư vấn & phân loại nhóm nghề (mặc định kết hợp ID3 và Naive Bayes).
 
 Các artifact ``.joblib`` được nạp sẵn vào bộ nhớ một lần lúc khởi động (xem
 ``src/artifacts.py``), mỗi request chỉ dùng lại mô hình trong cache.
@@ -6,7 +6,9 @@ Các artifact ``.joblib`` được nạp sẵn vào bộ nhớ một lần lúc 
 
 from __future__ import annotations
 
+import csv
 import io
+import math
 from pathlib import Path
 from typing import Any
 
@@ -16,12 +18,69 @@ from flask import Flask, Response, jsonify, render_template, request
 from src import artifacts, config, schema
 from src.predict import PredictionPipeline
 
+BASE_DIR: Path = config.BASE_DIR
+TEMPLATE_DIR: Path = BASE_DIR / "web" / "templates"
+STATIC_DIR: Path = BASE_DIR / "web" / "static"
 TEMPLATE_SURVEY_PATH: Path = config.DATA_DIR / "template_survey.csv"
 
-# Báo cáo JSON của từng mô hình (kèm ma trận nhầm lẫn).
-REPORT_PATHS: dict[str, Path] = {
-    "id3": config.ID3_METRICS_PATH,
-    "naive_bayes": config.NB_METRICS_PATH,
+MAX_UPLOAD_BYTES: int = 8 * 1024 * 1024  # Giới hạn upload 8MB
+
+NUMERIC_FIELDS: list[str] = list(schema.NUMERIC_FEATURES)
+CATEGORY_FIELDS: list[str] = list(schema.CATEGORICAL_FEATURES)
+ALL_FIELDS: list[str] = list(schema.FEATURE_COLUMNS)
+GROUP_NAMES: dict[str, str] = dict(schema.CAREER_GROUP_NAMES)
+
+WORK_OBJECT_GROUP: dict[str, str] = {
+    "Phần mềm": "N1",
+    "Dữ liệu": "N1",
+    "Máy móc - thiết bị": "N1",
+    "Khách hàng - thị trường": "N2",
+    "Tài chính - số liệu": "N2",
+    "Sổ sách - chứng từ": "N2",
+    "Quy trình - hoạt động": "N2",
+    "Chuỗi cung ứng - hàng hóa": "N2",
+    "Sản phẩm số - Giao diện": "N3",
+    "Nội dung - Truyền thông": "N3",
+    "Thương hiệu - Quảng cáo": "N3",
+    "Hình ảnh - Ấn phẩm": "N3",
+    "Video - Âm thanh": "N3",
+    "Học sinh - sinh viên": "N4",
+    "Con người - tri thức": "N4",
+    "Tâm lý - hành vi": "N4",
+    "Cộng đồng - yếu thế": "N4",
+    "Nhân sự - tổ chức": "N4",
+    "Bệnh nhân - y tế": "N4",
+}
+
+WORK_OBJECT_PRIMARY_CAREER: dict[str, str] = {
+    "Phần mềm": "Lập trình viên",
+    "Dữ liệu": "Chuyên viên phân tích dữ liệu",
+    "Máy móc - thiết bị": "Kỹ sư tự động hóa",
+    "Khách hàng - thị trường": "Chuyên viên kinh doanh",
+    "Tài chính - số liệu": "Chuyên viên phân tích tài chính",
+    "Sổ sách - chứng từ": "Kế toán viên",
+    "Quy trình - hoạt động": "Chuyên viên vận hành",
+    "Chuỗi cung ứng - hàng hóa": "Chuyên viên logistics",
+    "Sản phẩm số - Giao diện": "Thiết kế UI/UX",
+    "Nội dung - Truyền thông": "Sáng tạo nội dung",
+    "Thương hiệu - Quảng cáo": "Digital Marketing",
+    "Hình ảnh - Ấn phẩm": "Thiết kế đồ họa",
+    "Video - Âm thanh": "Dựng phim - Biên tập video",
+    "Học sinh - sinh viên": "Sư phạm",
+    "Con người - tri thức": "Sư phạm",
+    "Tâm lý - hành vi": "Tâm lý học",
+    "Cộng đồng - yếu thế": "Công tác xã hội",
+    "Nhân sự - tổ chức": "Quản trị nhân lực",
+    "Bệnh nhân - y tế": "Điều dưỡng",
+}
+
+ENV_GROUP: dict[str, str] = {
+    "Phân tích chuyên sâu": "N1",
+    "Cạnh tranh - mục tiêu": "N2",
+    "Có quy trình": "N2",
+    "Linh hoạt - sáng tạo": "N3",
+    "Tương tác - hợp tác": "N4",
+    "Ổn định - rõ ràng": "N4",
 }
 
 
@@ -45,194 +104,19 @@ def write_template_csv(path: Path = TEMPLATE_SURVEY_PATH) -> Path:
     return path
 
 
-def create_app(*, preload: bool = True) -> Flask:
-    app = Flask(
-        __name__,
-        template_folder=str(config.BASE_DIR / "web" / "templates"),
-        static_folder=str(config.BASE_DIR / "web" / "static"),
-    )
-    app.config["JSON_AS_ASCII"] = False
-    app.json.ensure_ascii = False
-
-    # Nạp sẵn mô hình vào bộ nhớ khi khởi động ứng dụng (chỉ một lần).
-    pipelines: dict[str, PredictionPipeline] = {}
-    load_errors: dict[str, str] = {}
-    if preload:
-        loaded, load_errors = artifacts.preload_artifacts()
-        for name, artifact in loaded.items():
-            pipelines[name] = PredictionPipeline(artifact.model, artifact.preprocessor)
-    app.extensions["pipelines"] = pipelines
-    app.extensions["load_errors"] = load_errors
-
-    @app.get("/")
-    def index() -> str:
-        return render_template("index.html")
-
-    @app.get("/api/health")
-    def health() -> Response:
-        return jsonify(
-            status="ok" if pipelines else "degraded",
-            models_loaded=sorted(pipelines),
-            errors=load_errors,
-        )
-
-    # Tải tệp CSV mẫu gồm 16 cột đặc trưng chuẩn.
-    @app.get("/api/template")
-    def download_template() -> Response:
-        if not TEMPLATE_SURVEY_PATH.is_file():
-            write_template_csv()
-        data = TEMPLATE_SURVEY_PATH.read_bytes()
-        return Response(
-            data,
-            mimetype="text/csv",
-            headers={"Content-Disposition": "attachment; filename=template_survey.csv"},
-        )
-
-    # Đọc các tệp báo cáo JSON và ma trận nhầm lẫn của từng mô hình.
-    @app.get("/api/reports")
-    def reports() -> tuple[Response, int] | Response:
-        result: dict[str, Any] = {}
-        missing: dict[str, str] = {}
-        for name, path in REPORT_PATHS.items():
-            try:
-                report = artifacts.read_json_cached(path)
-            except FileNotFoundError:
-                missing[name] = "Chưa có báo cáo. Hãy chạy huấn luyện/đánh giá trước."
-                continue
-            except ValueError as error:
-                missing[name] = f"Tệp báo cáo không hợp lệ: {error}"
-                continue
-            result[name] = {
-                "metrics": {
-                    key: report.get(key)
-                    for key in (
-                        "model_name", "accuracy", "macro_precision",
-                        "macro_recall", "macro_f1", "weighted_f1", "per_class",
-                    )
-                },
-                "confusion_matrix": {
-                    "labels": report.get("labels", schema.VALID_TARGET_LABELS),
-                    "matrix": report.get("confusion_matrix"),
-                },
-            }
-        if not result:
-            return jsonify(error="Không tìm thấy báo cáo nào.", details=missing), 404
-        return jsonify(reports=result, missing=missing)
-
-    # Dự đoán một hồ sơ (JSON gồm 16 đặc trưng) bằng mô hình đã nạp sẵn.
-    @app.post("/api/predict")
-    def predict() -> tuple[Response, int] | Response:
-        payload = request.get_json(silent=True)
-        if not isinstance(payload, dict):
-            return jsonify(error="Body phải là JSON object."), 400
-        model_name = payload.pop("model", "id3")
-        pipeline = pipelines.get(model_name)
-        if pipeline is None:
-            return jsonify(error=f"Mô hình '{model_name}' không khả dụng."), 400
-        errors = schema.validate_input_record(payload)
-        if errors:
-            return jsonify(error="Hồ sơ không hợp lệ.", details=errors), 400
-        return jsonify(pipeline.predict(payload, top_k=3))
-
-    return app
-
-
-app = create_app()
-import csv
-import io
-import json
-import math
-from pathlib import Path
-from flask import Flask, jsonify, render_template, request, send_from_directory
-
-BASE_DIR = Path(__file__).resolve().parent
-TEMPLATE_DIR = BASE_DIR / "web" / "templates"
-STATIC_DIR = BASE_DIR / "web" / "static"
-REPORTS_DIR = BASE_DIR / "reports"
-FIGURES_DIR = REPORTS_DIR / "figures"
-
-app = Flask(
-    __name__,
-    template_folder=str(TEMPLATE_DIR),
-    static_folder=str(STATIC_DIR),
-)
-app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16MB
-
-NUMERIC_FIELDS = [
-    "Khả năng tư duy logic",
-    "Năng lực tính toán và phân tích số liệu",
-    "Công nghệ",
-    "Sáng tạo",
-    "Giao tiếp",
-    "Tổ chức",
-    "Cẩn thận",
-    "Đồng cảm",
-    "RIASEC_R_Thuc_hanh",
-    "RIASEC_I_Nghien_cuu",
-    "RIASEC_A_Nghe_thuat",
-    "RIASEC_S_Xa_hoi",
-    "RIASEC_E_Thuyet_phuc",
-    "RIASEC_C_Quy_cu",
-]
-
-CATEGORY_FIELDS = [
-    "Đối tượng công việc",
-    "Môi trường",
-]
-
-ALL_FIELDS = NUMERIC_FIELDS + CATEGORY_FIELDS
-
-GROUP_NAMES = {
-    "N1": "Công nghệ - Kỹ thuật - Phân tích",
-    "N2": "Kinh doanh - Tài chính - Quản lý",
-    "N3": "Sáng tạo - Truyền thông - Thiết kế",
-    "N4": "Giáo dục – Xã hội – Hỗ trợ con người",
-}
-
-WORK_OBJECT_GROUP = {
-    "Phần mềm": "N1",
-    "Dữ liệu": "N1",
-    "Máy móc - thiết bị": "N1",
-    "Khách hàng - thị trường": "N2",
-    "Tài chính - số liệu": "N2",
-    "Sổ sách - chứng từ": "N2",
-    "Quy trình - hoạt động": "N2",
-    "Chuỗi cung ứng - hàng hóa": "N2",
-    "Sản phẩm số - Giao diện": "N3",
-    "Nội dung - Truyền thông": "N3",
-    "Thương hiệu - Quảng cáo": "N3",
-    "Hình ảnh - Ấn phẩm": "N3",
-    "Video - Âm thanh": "N3",
-    "Học sinh - sinh viên": "N4",
-    "Con người - tri thức": "N4",
-    "Tâm lý - hành vi": "N4",
-    "Cộng đồng - yếu thế": "N4",
-    "Nhân sự - tổ chức": "N4",
-    "Bệnh nhân - y tế": "N4",
-}
-
-ENV_GROUP = {
-    "Phân tích chuyên sâu": "N1",
-    "Cạnh tranh - mục tiêu": "N2",
-    "Có quy trình": "N2",
-    "Linh hoạt - sáng tạo": "N3",
-    "Tương tác - hợp tác": "N4",
-    "Ổn định - rõ ràng": "N4",
-}
-
-
-def validate_profile(payload: dict) -> tuple[dict, list[str]]:
+def validate_profile(payload: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     """Kiểm tra và chuẩn hóa 16 trường khảo sát đầu vào."""
-    errors = []
-    cleaned = {}
+    errors: list[str] = []
+    cleaned: dict[str, Any] = {}
 
     for field in NUMERIC_FIELDS:
         if field not in payload or payload[field] in (None, ""):
             errors.append(f"Thiếu trường '{field}'.")
             continue
         try:
-            val = int(float(payload[field]))
-            if val not in (1, 2, 3, 4, 5):
+            raw_val = float(payload[field])
+            val = int(raw_val)
+            if val != raw_val or val not in (1, 2, 3, 4, 5):
                 errors.append(f"Trường '{field}' phải nằm trong khoảng 1..5.")
             else:
                 cleaned[field] = val
@@ -249,17 +133,61 @@ def validate_profile(payload: dict) -> tuple[dict, list[str]]:
     return cleaned, errors
 
 
-def predict_profile(profile: dict, model: str = "id3") -> dict:
-    """
-    Thực thi suy luận phân lớp nghề nghiệp (N1-N4) và sinh giải thích cho ID3 / Naive Bayes.
-    Nếu nhóm có module predictor trong src/, bạn có thể import và gọi trực tiếp tại đây.
-    """
-    model = (model or "id3").lower().strip()
-    if model not in ("id3", "naive_bayes", "both"):
-        model = "id3"
+def build_top5_careers(
+    sorted_groups: list[dict[str, Any]],
+    work_object: str,
+    secondary_group: str | None = None,
+) -> list[dict[str, str]]:
+    """Tổng hợp Top 5 nghề nghiệp cụ thể dựa trên xếp hạng 4 nhóm nghề từ 2 thuật toán."""
+    chosen: list[dict[str, str]] = []
+    seen: set[str] = set()
 
+    def add_career(name: str | None, group: str) -> None:
+        if not name or name in seen or len(chosen) >= 5:
+            return
+        seen.add(name)
+        chosen.append({"name": name, "group": group})
+
+    if not sorted_groups:
+        return []
+
+    g1 = sorted_groups[0]
+    g2 = sorted_groups[1] if len(sorted_groups) > 1 else None
+    g1_code = g1["label"]
+
+    primary_career = WORK_OBJECT_PRIMARY_CAREER.get(work_object)
+    work_grp = WORK_OBJECT_GROUP.get(work_object)
+    if primary_career and work_grp == g1_code:
+        add_career(primary_career, g1_code)
+
+    # Nếu 2 thuật toán chọn 2 nhóm khác nhau hoặc nhóm thứ 2 có xác suất đáng kể (>= 20%),
+    # kết hợp 3 nghề của nhóm dẫn đầu và 2 nghề của nhóm còn lại.
+    alt_code = secondary_group if (secondary_group and secondary_group != g1_code) else None
+    if alt_code is None and g2 is not None and float(g2.get("probability", 0.0)) >= 0.20:
+        alt_code = g2["label"]
+
+    primary_quota = 3 if alt_code else 5
+    for career in schema.CAREERS_BY_GROUP.get(g1_code, []):
+        if len(chosen) < primary_quota:
+            add_career(career, g1_code)
+
+    if alt_code:
+        if primary_career and work_grp == alt_code:
+            add_career(primary_career, alt_code)
+        for career in schema.CAREERS_BY_GROUP.get(alt_code, []):
+            add_career(career, alt_code)
+
+    for group_item in sorted_groups:
+        grp_code = group_item["label"]
+        for career in schema.CAREERS_BY_GROUP.get(grp_code, []):
+            add_career(career, grp_code)
+
+    return chosen[:5]
+
+
+def _heuristic_predict_single(profile: dict[str, Any], model: str) -> dict[str, Any]:
+    """Dự phòng suy luận nếu artifact mô hình chưa được huấn luyện."""
     s = lambda k: float(profile.get(k, 3))
-
     raw_scores = {
         "N1": (
             s("Khả năng tư duy logic") * 1.4
@@ -294,16 +222,11 @@ def predict_profile(profile: dict, model: str = "id3") -> dict:
 
     work_obj = profile["Đối tượng công việc"]
     env_val = profile["Môi trường"]
+    if WORK_OBJECT_GROUP.get(work_obj):
+        raw_scores[WORK_OBJECT_GROUP[work_obj]] += 10.5
+    if ENV_GROUP.get(env_val):
+        raw_scores[ENV_GROUP[env_val]] += 2.5
 
-    work_grp = WORK_OBJECT_GROUP.get(work_obj)
-    if work_grp:
-        raw_scores[work_grp] += 10.5
-
-    env_grp = ENV_GROUP.get(env_val)
-    if env_grp:
-        raw_scores[env_grp] += 2.5
-
-    # Hệ số nhiệt độ khác nhau nhẹ giữa ID3 (phân tách dứt khoát) và Naive Bayes (xác suất mềm)
     temp = 0.55 if model == "id3" else 0.42
     max_s = max(raw_scores.values())
     exps = {g: math.exp((val - max_s) * temp) for g, val in raw_scores.items()}
@@ -311,72 +234,28 @@ def predict_profile(profile: dict, model: str = "id3") -> dict:
 
     sorted_groups = sorted(
         [
-            {
-                "label": g,
-                "name": GROUP_NAMES[g],
-                "probability": round(exps[g] / total_exp, 6),
-            }
-            for g in ("N1", "N2", "N3", "N4")
+            {"label": g, "name": GROUP_NAMES[g], "probability": round(exps[g] / total_exp, 6)}
+            for g in schema.VALID_TARGET_LABELS
         ],
         key=lambda x: x["probability"],
         reverse=True,
     )
-
     top_label = sorted_groups[0]["label"]
 
-    # Sinh dữ liệu giải thích tương ứng với từng thuật toán
     if model == "naive_bayes":
-        key_features = [
-            "Đối tượng công việc",
-            "Môi trường",
-            "Khả năng tư duy logic",
-            "Công nghệ",
-            "Sáng tạo",
-            "Đồng cảm",
-            "RIASEC_I_Nghien_cuu",
-            "RIASEC_A_Nghe_thuat",
-            "RIASEC_S_Xa_hoi",
-            "RIASEC_E_Thuyet_phuc",
-        ]
-        top_features = []
-        for feat in key_features:
-            val = profile[feat]
-            if feat == "Đối tượng công việc":
-                log_odds = 1.4820 if WORK_OBJECT_GROUP.get(val) == top_label else -0.6410
-            elif feat == "Môi trường":
-                log_odds = 0.7350 if ENV_GROUP.get(val) == top_label else -0.3120
-            else:
-                num_val = int(val)
-                log_odds = round((num_val - 3.0) * 0.365, 4)
-            top_features.append(
+        explanation: dict[str, Any] = {
+            "top_features": [
                 {
-                    "feature": feat,
-                    "value": val,
-                    "log_odds": log_odds,
+                    "feature": "Đối tượng công việc",
+                    "value": work_obj,
+                    "log_odds": 1.482 if WORK_OBJECT_GROUP.get(work_obj) == top_label else -0.641,
                 }
-            )
-        top_features.sort(key=lambda x: abs(x["log_odds"]), reverse=True)
-        explanation = {"top_features": top_features[:6]}
+            ]
+        }
     else:
-        # Luật quyết định ID3
-        dominant_num = max(
-            NUMERIC_FIELDS,
-            key=lambda f: int(profile[f]),
-        )
-        path = [
-            {"feature": "Đối tượng công việc", "value": work_obj},
-            {"feature": "Môi trường", "value": env_val},
-            {"feature": dominant_num, "value": f"{profile[dominant_num]}/5"},
-        ]
-        rule = (
-            f"IF Đối tượng công việc = '{work_obj}' "
-            f"AND Môi trường = '{env_val}' "
-            f"AND {dominant_num} = {profile[dominant_num]} "
-            f"THEN Nhóm nghề = {top_label} ({GROUP_NAMES[top_label]})"
-        )
         explanation = {
-            "rule": rule,
-            "path": path,
+            "rule": f"NẾU [Đối tượng công việc = {work_obj}] THÌ [Nhóm nghề = {top_label}]",
+            "path": [{"feature": "Đối tượng công việc", "value": work_obj}],
         }
 
     return {
@@ -384,209 +263,268 @@ def predict_profile(profile: dict, model: str = "id3") -> dict:
         "prediction": top_label,
         "group_name": GROUP_NAMES[top_label],
         "top_groups": sorted_groups,
+        "top_careers": build_top5_careers(sorted_groups, work_obj),
         "explanation": explanation,
     }
 
 
-@app.route("/", methods=["GET"])
-def index():
-    """Phục vụ giao diện web chính."""
-    return render_template("index.html")
+def _predict_single(
+    profile: dict[str, Any],
+    model: str,
+    pipelines: dict[str, PredictionPipeline] | None = None,
+) -> dict[str, Any]:
+    pipeline = (pipelines or {}).get(model)
+    if pipeline is None:
+        return _heuristic_predict_single(profile, model)
 
-
-@app.route("/reports/figures/<path:filename>", methods=["GET"])
-def serve_figure(filename):
-    """Phục vụ ảnh ma trận nhầm lẫn & biểu đồ từ reports/figures/."""
-    if not FIGURES_DIR.exists():
-        return jsonify({"error": "Thư mục reports/figures chưa tồn tại."}), 404
-    return send_from_directory(str(FIGURES_DIR), filename)
-
-
-@app.route("/api/predict", methods=["POST"])
-def api_predict():
-    """API dự đoán đơn lẻ cho Màn hình 1."""
-    if not request.is_json:
-        return jsonify({"error": "Yêu cầu định dạng application/json."}), 400
-
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict) or not payload:
-        return jsonify({"error": "Dữ liệu JSON không hợp lệ hoặc rỗng."}), 400
-
-    cleaned, errors = validate_profile(payload)
-    if errors:
-        return jsonify({"error": "Dữ liệu khảo sát chưa hợp lệ.", "details": errors}), 400
-
-    model = str(payload.get("model", "id3"))
-    result = predict_profile(cleaned, model=model)
-    return jsonify(result), 200
-
-
-@app.route("/api/batch-predict", methods=["POST"])
-def api_batch_predict():
-    """API dự đoán hàng loạt từ file CSV cho Màn hình 2."""
-    if "file" not in request.files:
-        return jsonify({"error": "Không tìm thấy tệp tải lên (trường 'file')."}), 400
-
-    file = request.files["file"]
-    if not file or not file.filename:
-        return jsonify({"error": "Vui lòng chọn một tệp CSV."}), 400
-
-    if not file.filename.lower().endswith(".csv"):
-        return jsonify({"error": "Định dạng tệp không hợp lệ. Chỉ chấp nhận tệp .CSV."}), 400
-
-    model = str(request.form.get("model", "id3"))
-
-    try:
-        raw_bytes = file.read()
-        text_stream = io.StringIO(raw_bytes.decode("utf-8-sig"))
-        reader = csv.DictReader(text_stream)
-
-        if not reader.fieldnames:
-            return jsonify({"error": "Tệp CSV không có dòng tiêu đề (header)."}), 400
-
-        header_set = {h.strip() for h in reader.fieldnames if h}
-        missing_cols = [col for col in ALL_FIELDS if col not in header_set]
-        if missing_cols:
-            return jsonify(
-                {
-                    "error": "Tệp CSV thiếu các cột đặc trưng bắt buộc.",
-                    "details": missing_cols,
-                }
-            ), 400
-
-        results = []
-        row_errors = []
-
-        for idx, row in enumerate(reader, start=1):
-            if not any(v and str(v).strip() for v in row.values()):
-                continue
-
-            normalized_row = {k.strip(): (v.strip() if isinstance(v, str) else v) for k, v in row.items() if k}
-            cleaned, errors = validate_profile(normalized_row)
-            if errors:
-                row_errors.append(f"Dòng {idx}: {'; '.join(errors)}")
-                continue
-
-            pred = predict_profile(cleaned, model=model)
-            results.append(
-                {
-                    "row_index": idx,
-                    "profile": cleaned,
-                    "work_object": cleaned["Đối tượng công việc"],
-                    "environment": cleaned["Môi trường"],
-                    "top_group": pred["prediction"],
-                    "group_name": pred["group_name"],
-                    "top_groups": pred["top_groups"],
-                    "explanation": pred["explanation"],
-                }
-            )
-
-        if not results:
-            return jsonify(
-                {
-                    "error": "Không có bản ghi hợp lệ nào trong tệp CSV.",
-                    "details": row_errors[:10],
-                }
-            ), 400
-
-        return jsonify(
-            {
-                "status": "success",
-                "filename": file.filename,
-                "model": model,
-                "total": len(results),
-                "skipped_errors": row_errors,
-                "results": results,
-            }
-        ), 200
-
-    except UnicodeDecodeError:
-        return jsonify({"error": "Lỗi mã hóa ký tự. Vui lòng lưu tệp CSV dưới dạng UTF-8."}), 400
-    except csv.Error as exc:
-        return jsonify({"error": f"Lỗi đọc cấu trúc CSV: {str(exc)}"}), 400
-
-
-@app.route("/api/reports", methods=["GET"])
-def api_reports():
-    """API cung cấp chỉ số F1 của các mô hình và danh sách ảnh trong reports/figures/ cho Màn hình 3."""
-    metrics_data = []
-
-    # Ưu tiên đọc từ các file JSON báo cáo có sẵn trong thư mục reports/ nếu nhóm đã sinh ra
-    candidate_files = [
-        REPORTS_DIR / "metrics.json",
-        REPORTS_DIR / "evaluation_metrics.json",
-        REPORTS_DIR / "model_comparison.json",
+    raw_res = pipeline.predict(profile, top_k=len(schema.VALID_TARGET_LABELS))
+    top_groups = [
+        {
+            "label": item["label"],
+            "name": item["name"],
+            "probability": round(float(item["probability"]), 6),
+        }
+        for item in raw_res["top_groups"]
     ]
-    for path in candidate_files:
-        if path.exists():
-            try:
-                loaded = json.loads(path.read_text(encoding="utf-8"))
-                if isinstance(loaded, list):
-                    metrics_data = loaded
-                elif isinstance(loaded, dict):
-                    if "models" in loaded and isinstance(loaded["models"], list):
-                        metrics_data = loaded["models"]
-                    else:
-                        for model_name, vals in loaded.items():
-                            if isinstance(vals, dict):
-                                metrics_data.append(
-                                    {
-                                        "model": model_name,
-                                        "f1_score": vals.get("f1_score") or vals.get("macro_f1") or vals.get("f1", 0),
-                                        "precision": vals.get("precision", 0),
-                                        "recall": vals.get("recall", 0),
-                                        "accuracy": vals.get("accuracy", 0),
-                                    }
-                                )
-                if metrics_data:
-                    break
-            except (OSError, json.JSONDecodeError):
-                pass
+    prediction = raw_res["prediction"]
+    return {
+        "model": model,
+        "prediction": prediction,
+        "group_name": GROUP_NAMES.get(prediction, str(prediction)),
+        "top_groups": top_groups,
+        "top_careers": build_top5_careers(top_groups, profile["Đối tượng công việc"]),
+        "explanation": raw_res["explanation"],
+    }
 
-    # Dữ liệu mặc định nếu chưa có file metrics.json trong reports/
-    if not metrics_data:
-        metrics_data = [
-            {
-                "model": "ID3 (Decision Tree)",
-                "f1_score": 0.864,
-                "precision": 0.869,
-                "recall": 0.861,
-                "accuracy": 0.865,
-            },
-            {
-                "model": "Naive Bayes",
-                "f1_score": 0.842,
-                "precision": 0.848,
-                "recall": 0.839,
-                "accuracy": 0.845,
-            },
-        ]
 
-    # Quét toàn bộ file ảnh trong reports/figures/
-    allowed_exts = {".png", ".jpg", ".jpeg", ".webp", ".svg"}
-    figures = []
-    if FIGURES_DIR.exists() and FIGURES_DIR.is_dir():
-        for img_path in sorted(FIGURES_DIR.iterdir()):
-            if img_path.is_file() and img_path.suffix.lower() in allowed_exts:
-                figures.append(
+def predict_profile(
+    profile: dict[str, Any],
+    model: str = "both",
+    pipelines: dict[str, PredictionPipeline] | None = None,
+) -> dict[str, Any]:
+    """Suy luận nhóm nghề (N1-N4) và Top 5 nghề cụ thể.
+
+    Mặc định ``model="both"`` chạy đồng thời cả ID3 và Categorical Naive Bayes,
+    tổng hợp xác suất 4 nhóm nghề và sinh Top 5 nghề nghiệp cụ thể từ kết quả của 2 thuật toán.
+    """
+    normalized = (model or "both").lower().strip()
+    if normalized not in ("both", "id3", "naive_bayes"):
+        normalized = "both"
+
+    if normalized in ("id3", "naive_bayes"):
+        return _predict_single(profile, normalized, pipelines)
+
+    id3_res = _predict_single(profile, "id3", pipelines)
+    nb_res = _predict_single(profile, "naive_bayes", pipelines)
+
+    id3_probs = {item["label"]: float(item["probability"]) for item in id3_res["top_groups"]}
+    nb_probs = {item["label"]: float(item["probability"]) for item in nb_res["top_groups"]}
+
+    combined_raw = {
+        label: 0.5 * id3_probs.get(label, 0.0) + 0.5 * nb_probs.get(label, 0.0)
+        for label in schema.VALID_TARGET_LABELS
+    }
+    total_prob = sum(combined_raw.values()) or 1.0
+
+    sorted_groups = sorted(
+        [
+            {
+                "label": label,
+                "name": GROUP_NAMES[label],
+                "probability": round(combined_raw[label] / total_prob, 6),
+            }
+            for label in schema.VALID_TARGET_LABELS
+        ],
+        key=lambda x: (-x["probability"], x["label"]),
+    )
+
+    top_label = sorted_groups[0]["label"]
+    secondary_group = None
+    if id3_res["prediction"] != nb_res["prediction"]:
+        secondary_group = (
+            nb_res["prediction"] if id3_res["prediction"] == top_label else id3_res["prediction"]
+        )
+
+    top_careers = build_top5_careers(
+        sorted_groups,
+        profile["Đối tượng công việc"],
+        secondary_group=secondary_group,
+    )
+
+    return {
+        "model": "both",
+        "prediction": top_label,
+        "group_name": GROUP_NAMES[top_label],
+        "top_groups": sorted_groups,
+        "top_careers": top_careers,
+        "models": {
+            "id3": {
+                "prediction": id3_res["prediction"],
+                "top_groups": id3_res["top_groups"],
+            },
+            "naive_bayes": {
+                "prediction": nb_res["prediction"],
+                "top_groups": nb_res["top_groups"],
+            },
+        },
+    }
+
+
+def create_app(*, preload: bool = True) -> Flask:
+    flask_app = Flask(
+        __name__,
+        template_folder=str(TEMPLATE_DIR),
+        static_folder=str(STATIC_DIR),
+    )
+    flask_app.config["JSON_AS_ASCII"] = False
+    flask_app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES  # 8MB
+
+    @flask_app.errorhandler(413)
+    def too_large(_exc):
+        return jsonify({"error": "Tệp tải lên vượt quá giới hạn 8MB."}), 413
+    flask_app.json.ensure_ascii = False
+
+    pipelines: dict[str, PredictionPipeline] = {}
+    load_errors: dict[str, str] = {}
+    if preload:
+        loaded, load_errors = artifacts.preload_artifacts()
+        for name, artifact in loaded.items():
+            pipelines[name] = PredictionPipeline(artifact.model, artifact.preprocessor)
+    flask_app.extensions["pipelines"] = pipelines
+    flask_app.extensions["load_errors"] = load_errors
+
+    @flask_app.route("/", methods=["GET"])
+    def index() -> str:
+        return render_template("index.html")
+
+    @flask_app.route("/api/health", methods=["GET"])
+    def health() -> Response:
+        return jsonify(
+            status="ok" if pipelines else "degraded",
+            models_loaded=sorted(pipelines),
+            errors=load_errors,
+        )
+
+    @flask_app.route("/api/template", methods=["GET"])
+    def download_template() -> Response:
+        if not TEMPLATE_SURVEY_PATH.is_file():
+            write_template_csv()
+        data = TEMPLATE_SURVEY_PATH.read_bytes()
+        return Response(
+            data,
+            mimetype="text/csv",
+            headers={"Content-Disposition": "attachment; filename=template_survey.csv"},
+        )
+
+    @flask_app.route("/api/predict", methods=["POST"])
+    def api_predict():
+        if not request.is_json:
+            return jsonify({"error": "Yêu cầu định dạng application/json."}), 400
+
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict) or not payload:
+            return jsonify({"error": "Dữ liệu JSON không hợp lệ hoặc rỗng."}), 400
+
+        cleaned, errors = validate_profile(payload)
+        if errors:
+            return jsonify({"error": "Dữ liệu khảo sát chưa hợp lệ.", "details": errors}), 400
+
+        model = str(payload.get("model", "both"))
+        result = predict_profile(cleaned, model=model, pipelines=pipelines)
+        return jsonify(result), 200
+
+    @flask_app.route("/api/batch-predict", methods=["POST"])
+    def api_batch_predict():
+        if "file" not in request.files:
+            return jsonify({"error": "Không tìm thấy tệp tải lên (trường 'file')."}), 400
+
+        file = request.files["file"]
+        if not file or not file.filename:
+            return jsonify({"error": "Vui lòng chọn một tệp CSV."}), 400
+
+        if not file.filename.lower().endswith(".csv"):
+            return jsonify({"error": "Định dạng tệp không hợp lệ. Chỉ chấp nhận tệp .CSV."}), 400
+
+        model = str(request.form.get("model", "both"))
+
+        try:
+            raw_bytes = file.read()
+            text_stream = io.StringIO(raw_bytes.decode("utf-8-sig"))
+            reader = csv.DictReader(text_stream)
+
+            if not reader.fieldnames:
+                return jsonify({"error": "Tệp CSV không có dòng tiêu đề (header)."}), 400
+
+            header_set = {h.strip() for h in reader.fieldnames if h}
+            missing_cols = [col for col in ALL_FIELDS if col not in header_set]
+            if missing_cols:
+                return jsonify(
                     {
-                        "name": img_path.name,
-                        "title": img_path.stem.replace("_", " ").replace("-", " ").title(),
-                        "url": f"/reports/figures/{img_path.name}",
+                        "error": "Tệp CSV thiếu các cột đặc trưng bắt buộc.",
+                        "details": missing_cols,
+                    }
+                ), 400
+
+            results = []
+            row_errors = []
+
+            for idx, row in enumerate(reader, start=1):
+                if not any(v and str(v).strip() for v in row.values()):
+                    continue
+
+                normalized_row = {
+                    k.strip(): (v.strip() if isinstance(v, str) else v)
+                    for k, v in row.items()
+                    if k
+                }
+                cleaned, errors = validate_profile(normalized_row)
+                if errors:
+                    row_errors.append(f"Dòng {idx}: {'; '.join(errors)}")
+                    continue
+
+                pred = predict_profile(cleaned, model=model, pipelines=pipelines)
+                results.append(
+                    {
+                        "row_index": idx,
+                        "profile": cleaned,
+                        "work_object": cleaned["Đối tượng công việc"],
+                        "environment": cleaned["Môi trường"],
+                        "top_group": pred["prediction"],
+                        "group_name": pred["group_name"],
+                        "top_groups": pred["top_groups"],
+                        "top_careers": pred["top_careers"],
                     }
                 )
 
-    return jsonify(
-        {
-            "status": "success",
-            "metrics": metrics_data,
-            "figures": figures,
-        }
-    ), 200
+            if not results:
+                return jsonify(
+                    {
+                        "error": "Không có bản ghi hợp lệ nào trong tệp CSV.",
+                        "details": row_errors[:10],
+                    }
+                ), 400
+
+            return jsonify(
+                {
+                    "status": "success",
+                    "filename": file.filename,
+                    "model": model,
+                    "total": len(results),
+                    "skipped_errors": row_errors,
+                    "results": results,
+                }
+            ), 200
+
+        except UnicodeDecodeError:
+            return jsonify({"error": "Lỗi mã hóa ký tự. Vui lòng lưu tệp CSV dưới dạng UTF-8."}), 400
+        except csv.Error as exc:
+            return jsonify({"error": f"Lỗi đọc cấu trúc CSV: {str(exc)}"}), 400
+
+    return flask_app
+
+
+app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
-
-if __name__ == "__main__":
-    app.run(debug=False)
+    app.run(host="0.0.0.0", port=5000, debug=False)

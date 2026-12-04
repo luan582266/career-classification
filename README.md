@@ -172,9 +172,14 @@ career-classification/
 │   ├── preprocess.py                    # Tiền xử lý, rời rạc hóa và chia tập dữ liệu
 │   └── schema.py                        # Định nghĩa 16 đặc trưng và nhãn nhóm nghề
 ├── tests/
+│   ├── test_api.py                      # Kiểm thử các API endpoint của Flask
 │   ├── test_train.py                    # Unit tests cho quy trình huấn luyện & Grid Search
 │   ├── test_evaluate.py                 # Unit tests cho module đánh giá (11 tests)
 │   └── test_naive_bayes.py              # Unit tests cho Naive Bayes (45 tests)
+├── app.py                               # Ứng dụng Flask: giao diện web & API (/api/predict, /api/batch-predict)
+├── web/
+│   ├── templates/index.html             # Giao diện 2 tab (khảo sát cá nhân, CSV hàng loạt)
+│   └── static/                          # js/main.js (xử lý upload, phân trang, xuất CSV/JSON), css/style.css
 ├── README.md                            # Báo cáo thực nghiệm & tài liệu dự án
 ├── requirements.txt                     # Danh sách thư viện Python cần cài đặt
 └── pytest.ini                           # Cấu hình kiểm thử tự động
@@ -325,6 +330,43 @@ python app.py
 python -m pytest
 ```
 *(Yêu cầu kết quả: Toàn bộ test cases passed 100%.)*
+
+### 6.6. Ứng dụng Web Flask
+
+Giao diện web dành cho sinh viên, gồm 2 tab, mặc định chạy **đồng thời cả ID3 và Naive Bayes** (không cần chọn mô hình).
+
+**Khởi chạy:**
+```bash
+python -m src.train      # nếu chưa có thư mục models/
+python app.py            # mở http://127.0.0.1:5000
+```
+
+**Tab 1 – Khảo sát cá nhân:** trả lời 14 câu Likert/RIASEC (1–5) và chọn *Đối tượng công việc*, *Môi trường*. Kết quả gồm nhóm nghề phù hợp (N1–N4), xác suất 4 nhóm và Top 5 nghề gợi ý.
+
+**Tab 2 – Dự đoán hàng loạt bằng CSV:**
+- Kéo thả (hoặc chọn) tệp `.csv` UTF-8/UTF-8 BOM, có đủ 16 cột đặc trưng như tệp mẫu.
+- Xem kết quả dạng bảng phân trang (chọn số dòng/trang) kèm thống kê số hồ sơ theo nhóm N1–N4.
+- Tải kết quả về dạng `.CSV` hoặc `.JSON`; có nút tải tệp CSV mẫu.
+
+**API endpoints:**
+
+| Endpoint | Phương thức | Mô tả |
+|---|---|---|
+| `/` | GET | Giao diện web |
+| `/api/predict` | POST (JSON) | Dự đoán 1 hồ sơ: 16 trường + `model` tùy chọn (`both` mặc định, `id3`, `naive_bayes`) |
+| `/api/batch-predict` | POST (multipart, trường `file`) | Dự đoán nhiều hồ sơ từ CSV; dòng lỗi được bỏ qua và liệt kê trong `skipped_errors` |
+| `/api/template` | GET | Tải `template_survey.csv` |
+| `/api/health` | GET | Trạng thái và các mô hình đã nạp |
+
+Ví dụ:
+```bash
+curl -X POST http://127.0.0.1:5000/api/batch-predict -F "file=@data/template_survey.csv"
+```
+
+**Bảo mật & giới hạn:**
+- Giới hạn kích thước upload **8MB** (vượt quá trả HTTP 413).
+- Chỉ chấp nhận tệp `.csv`; kiểm tra đủ cột và giá trị Likert hợp lệ (số nguyên 1–5), lỗi trả HTTP 400 kèm `details`.
+- Ứng dụng không phục vụ tệp theo đường dẫn do người dùng cung cấp nên không có nguy cơ Path Traversal.
 
 ## Bổ sung tuần 4–5: batch CSV và phân tích sai số
 

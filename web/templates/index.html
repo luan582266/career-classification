@@ -7,7 +7,6 @@
   <!-- Hỗ trợ cả mở trực tiếp file tĩnh và chạy qua Flask server -->
   <link rel="stylesheet" href="../static/css/style.css">
   <link rel="stylesheet" href="/static/css/style.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <!-- ================= HEADER ================= -->
@@ -27,7 +26,7 @@
     </div>
   </header>
 
-  <!-- ================= NAVIGATION TABS (3 TABS) ================= -->
+  <!-- ================= NAVIGATION TABS (2 TABS 50/50) ================= -->
   <div class="nav-bar">
     <div class="container">
       <nav class="tab-nav" role="tablist" aria-label="Chế độ sử dụng hệ thống">
@@ -59,23 +58,7 @@
           <span class="tab-step">02</span>
           <span class="tab-label">
             <strong>Dự đoán danh sách bằng file CSV</strong>
-            <small>Kéo thả CSV, phân trang &amp; xuất kết quả JSON/CSV</small>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          class="tab-btn"
-          role="tab"
-          id="tab-btn-reports"
-          aria-selected="false"
-          aria-controls="panel-reports"
-          data-tab-target="panel-reports"
-        >
-          <span class="tab-step">03</span>
-          <span class="tab-label">
-            <strong>Báo cáo &amp; Ma trận nhầm lẫn</strong>
-            <small>Biểu đồ so sánh F1 &amp; trực quan đánh giá mô hình</small>
+            <small>Tải tệp khảo sát, phân trang &amp; xuất kết quả CSV/JSON</small>
           </span>
         </button>
       </nav>
@@ -114,6 +97,7 @@
         data-inference-models="id3,naive_bayes"
         novalidate
       >
+        <!-- Mặc định luôn sử dụng đồng thời cả 2 thuật toán ở tầng ngầm, không hiển thị lên giao diện -->
         <input type="hidden" id="survey-model-mode" name="model" value="both">
 
         <div class="survey-questions">
@@ -474,6 +458,7 @@
               </div>
             </div>
 
+            <!-- CUỐI BÀI TEST: CHỈ ĐỂ NÚT PHÂN TÍCH VÀ DỰ ĐOÁN NGHỀ NGHIỆP -->
             <div class="form-footer form-footer--single">
               <button type="submit" id="btn-submit-survey" class="btn btn-primary btn-submit-lg">
                 <span>Phân tích và dự đoán nghề nghiệp</span>
@@ -482,8 +467,9 @@
           </div>
         </div>
 
-        <!-- CỘT PHẢI: KẾT QUẢ PHÂN TÍCH DỰ ĐOÁN -->
+        <!-- CỘT PHẢI: KẾT QUẢ PHÂN TÍCH DỰ ĐOÁN (CHỈ HIỆN SAU KHI ẤN NÚT) -->
         <aside class="survey-sidebar" aria-live="polite">
+          <!-- Trạng thái chờ ban đầu -->
           <div class="card result-empty-card" id="survey-result-empty">
             <div class="empty-illustration" aria-hidden="true">
               <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -501,6 +487,7 @@
             </ul>
           </div>
 
+          <!-- Khung kết quả thực tế (ẩn mặc định, chỉ hiện sau khi ấn nút) -->
           <div class="card result-card" id="survey-result-content" hidden>
             <div class="result-header">
               <span class="result-badge result-badge--n1" id="result-group-code">N1</span>
@@ -511,6 +498,7 @@
               <div class="result-top-score" id="result-top-percent">0.0%</div>
             </div>
 
+            <!-- TOP 5 NGHỀ NGHIỆP CỤ THỂ -->
             <div class="result-careers">
               <div class="block-header">
                 <span class="block-label">Top 5 nghề nghiệp cụ thể phù hợp</span>
@@ -518,6 +506,7 @@
               <ol class="top5-career-list" id="result-top5-list"></ol>
             </div>
 
+            <!-- TỈ LỆ PHẦN TRĂM CỦA 4 NHÓM NGHỀ -->
             <div class="result-ranking">
               <div class="block-header">
                 <span class="block-label">Tỉ lệ phù hợp theo 4 nhóm nghề</span>
@@ -531,7 +520,7 @@
     </section>
 
     <!-- ============================================================
-         TAB 2: DỰ ĐOÁN DANH SÁCH BẰNG FILE CSV (PHÂN TRANG + XUẤT CSV/JSON)
+         TAB 2: DỰ ĐOÁN DANH SÁCH BẰNG FILE CSV (ĐỒNG BỘ THEO TAB 1)
          ============================================================ -->
     <section
       id="panel-batch"
@@ -543,12 +532,12 @@
       <div class="panel-intro">
         <div>
           <h2>Dự đoán Nghề nghiệp Hàng loạt bằng File CSV</h2>
-          <p>Kéo thả tệp CSV chứa danh sách hồ sơ khảo sát (16 cột đặc trưng) để phân tích qua API <code class="text-blue-600">/api/batch-predict</code>, xem bảng kết quả phân trang và tải xuống file <strong>CSV / JSON</strong>.</p>
+          <p>Kéo thả hoặc chọn tệp CSV chứa danh sách hồ sơ khảo sát (16 cột đặc trưng) rồi nhấn nút phân tích để xem <strong>Top 5 nghề nghiệp cụ thể</strong> và <strong>tỉ lệ 4 nhóm nghề</strong> cho từng hồ sơ.</p>
         </div>
       </div>
 
       <div class="batch-grid">
-        <!-- Khu vực kéo thả & tải file CSV -->
+        <!-- Khu vực tải file CSV -->
         <div class="card batch-upload-card">
           <h3>1. Chọn hoặc kéo thả tệp CSV đầu vào</h3>
           <form
@@ -556,15 +545,8 @@
             data-inference-models="id3,naive_bayes"
             novalidate
           >
-            <div style="margin-bottom: 14px;">
-              <label for="batch-model-select" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">
-                Thuật toán phân lớp hàng loạt:
-              </label>
-              <select id="batch-model-select" name="model" class="custom-select">
-                <option value="id3" selected>ID3 - Cây quyết định</option>
-                <option value="naive_bayes">Naive Bayes - Xác suất Bayes</option>
-              </select>
-            </div>
+            <!-- Mặc định chạy đồng thời cả 2 thuật toán ở tầng ngầm, không hiển thị lên giao diện -->
+            <input type="hidden" id="batch-model-mode" name="model" value="both">
 
             <label for="csv-file-input" class="dropzone" id="csv-dropzone">
               <input type="file" id="csv-file-input" name="file" accept=".csv,text/csv" required>
@@ -584,8 +566,9 @@
           </form>
         </div>
 
-        <!-- Khu vực hiển thị kết quả Batch -->
+        <!-- Khu vực hiển thị kết quả Batch (chỉ hiện sau khi ấn nút) -->
         <div class="batch-output-column" aria-live="polite">
+          <!-- Trạng thái chờ ban đầu -->
           <div class="card result-empty-card result-empty-card--wide" id="batch-result-empty">
             <div class="empty-illustration" aria-hidden="true">
               <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -594,23 +577,24 @@
               </svg>
             </div>
             <h3>Chưa có kết quả phân tích danh sách</h3>
-            <p>Kéo thả hoặc chọn tệp CSV ở khung bên trái rồi nhấn <strong>Phân tích và dự đoán danh sách</strong> để xem kết quả.</p>
+            <p>Kéo thả hoặc chọn tệp CSV ở khung bên trái (hoặc tải tệp CSV mẫu) rồi nhấn <strong>Phân tích và dự đoán danh sách</strong> để xem kết quả.</p>
             <ul class="empty-checklist">
               <li>Thống kê tỉ lệ phân bố 4 nhóm nghề (N1–N4) của toàn bộ danh sách</li>
-              <li>Bảng chi tiết phân trang từng hồ sơ &amp; nút tải xuống file CSV / JSON</li>
+              <li>Bảng chi tiết phân trang gồm tỉ lệ 4 nhóm nghề, Top 5 nghề nghiệp gợi ý &amp; xuất CSV / JSON</li>
             </ul>
           </div>
 
+          <!-- Kết quả Batch (ẩn mặc định, chỉ hiện sau khi bấm nút) -->
           <div class="card batch-summary-card" id="batch-result-content" hidden>
-            <div class="section-header" style="flex-wrap: wrap; gap: 12px;">
+            <div class="section-header">
               <div>
                 <h3>2. Kết quả Phân tích &amp; Dự đoán Danh sách</h3>
                 <p>Tổng số hồ sơ đã phân tích: <strong id="batch-total-count">0</strong> hồ sơ.</p>
               </div>
-              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <label for="batch-page-size" style="font-size: 13px; color: #475569;">
+              <div class="batch-header-tools">
+                <label for="batch-page-size" class="page-size-label">
                   Số dòng/trang:
-                  <select id="batch-page-size" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; margin-left: 4px;">
+                  <select id="batch-page-size" class="page-size-select">
                     <option value="5">5</option>
                     <option value="10" selected>10</option>
                     <option value="20">20</option>
@@ -664,89 +648,15 @@
             </div>
 
             <!-- Thanh điều hướng phân trang -->
-            <div
-              id="batch-pagination-bar"
-              style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 13px;"
-            >
-              <span id="batch-pagination-info" style="color: #475569;">Hiển thị 0 - 0 trên tổng số 0 hồ sơ</span>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <button type="button" id="btn-batch-prev" class="btn btn-secondary" style="padding: 6px 12px;">&laquo; Trang trước</button>
-                <span id="batch-page-indicator" style="font-weight: 600; color: #1e293b;">Trang 1 / 1</span>
-                <button type="button" id="btn-batch-next" class="btn btn-secondary" style="padding: 6px 12px;">Trang sau &raquo;</button>
+            <div id="batch-pagination-bar" class="batch-pagination-bar">
+              <span id="batch-pagination-info" class="pagination-info">Hiển thị 0 - 0 trên tổng số 0 hồ sơ</span>
+              <div class="pagination-controls">
+                <button type="button" id="btn-batch-prev" class="btn btn-secondary btn-sm">&laquo; Trang trước</button>
+                <span id="batch-page-indicator" class="page-indicator">Trang 1 / 1</span>
+                <button type="button" id="btn-batch-next" class="btn btn-secondary btn-sm">Trang sau &raquo;</button>
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============================================================
-         TAB 3: BÁO CÁO SO SÁNH F1 & MA TRẬN NHẦM LẪN
-         ============================================================ -->
-    <section
-      id="panel-reports"
-      class="tab-panel"
-      role="tabpanel"
-      aria-labelledby="tab-btn-reports"
-      hidden
-    >
-      <div class="panel-intro">
-        <div>
-          <h2>Báo cáo Đánh giá Mô hình &amp; Ma trận Nhầm lẫn</h2>
-          <p>Trực quan hóa chỉ số <strong>F1-Score</strong> giữa các thuật toán và hiển thị các hình ảnh ma trận nhầm lẫn từ thư mục <code>reports/figures/</code>.</p>
-        </div>
-        <div class="quick-actions">
-          <button type="button" id="btn-refresh-reports" class="btn btn-chip">Làm mới báo cáo</button>
-        </div>
-      </div>
-
-      <!-- Khối 1: Biểu đồ so sánh F1-Score & Bảng chỉ số -->
-      <div class="card" style="margin-bottom: 24px; padding: 24px;">
-        <div class="section-header">
-          <div>
-            <span class="section-tag">Đánh giá định lượng &bull; /api/reports</span>
-            <h3>Biểu đồ So sánh F1-Score giữa các Mô hình</h3>
-            <p>So sánh độ chính xác tổng hợp (F1-Score, Precision, Recall, Accuracy) trên tập kiểm thử.</p>
-          </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: center; margin-top: 16px;">
-          <div style="position: relative; height: 300px; width: 100%;">
-            <canvas id="f1-comparison-chart"></canvas>
-          </div>
-
-          <div class="table-responsive">
-            <table class="data-table" id="reports-metrics-table">
-              <thead>
-                <tr>
-                  <th>Thuật toán / Mô hình</th>
-                  <th>F1-Score</th>
-                  <th>Precision</th>
-                  <th>Recall</th>
-                  <th>Accuracy</th>
-                </tr>
-              </thead>
-              <tbody id="reports-metrics-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- Khối 2: Thư viện ảnh Ma trận nhầm lẫn từ reports/figures/ -->
-      <div class="card" style="padding: 24px;">
-        <div class="section-header">
-          <div>
-            <span class="section-tag">Trực quan hóa &bull; reports/figures/</span>
-            <h3>Ma trận Nhầm lẫn (Confusion Matrix) &amp; Biểu đồ Huấn luyện</h3>
-            <p>Tự động tải toàn bộ ảnh trực quan đánh giá mô hình được lưu trong thư mục <code>reports/figures/</code>.</p>
-          </div>
-        </div>
-
-        <div
-          id="reports-figures-grid"
-          style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; margin-top: 16px;"
-        >
-          <!-- Render động từ main.js -->
         </div>
       </div>
     </section>
@@ -766,6 +676,7 @@
   <script src="/static/js/main.js" defer></script>
   <script>
     (function () {
+      // Cấu hình mặc định chạy đồng thời cả 2 thuật toán ở tầng ngầm (không hiển thị lên giao diện)
       window.CAREER_APP_CONFIG = {
         defaultModel: 'both',
         models: ['id3', 'naive_bayes']
@@ -911,7 +822,7 @@
           .replace(/"/g, '&quot;');
       }
 
-      // 1. Chuyển đổi qua lại giữa 3 tab chính
+      // 1. Chuyển đổi qua lại giữa 2 tab chính
       var tabButtons = document.querySelectorAll('.tab-btn[data-tab-target]');
       var panels = document.querySelectorAll('.tab-panel');
       tabButtons.forEach(function (btn) {
@@ -935,7 +846,7 @@
         });
       });
 
-      // 2. Các hàm hiển thị kết quả
+      // 2. Các hàm hiển thị kết quả (dùng chung cho cả giao diện tĩnh và API main.js)
       function resetSurveyResult() {
         var emptyEl = document.getElementById('survey-result-empty');
         var contentEl = document.getElementById('survey-result-content');
@@ -1002,69 +913,11 @@
         contentEl.removeAttribute('hidden');
       }
 
-      var lastBatchRows = [];
-
       function resetBatchResult() {
         var emptyEl = document.getElementById('batch-result-empty');
         var contentEl = document.getElementById('batch-result-content');
         if (emptyEl) emptyEl.removeAttribute('hidden');
         if (contentEl) contentEl.setAttribute('hidden', '');
-      }
-
-      function renderBatchResult(rows) {
-        lastBatchRows = rows || [];
-        var emptyEl = document.getElementById('batch-result-empty');
-        var contentEl = document.getElementById('batch-result-content');
-        var total = lastBatchRows.length;
-
-        var counts = { N1: 0, N2: 0, N3: 0, N4: 0 };
-        lastBatchRows.forEach(function (r) {
-          if (counts[r.top_group] !== undefined) counts[r.top_group] += 1;
-        });
-
-        var totalEl = document.getElementById('batch-total-count');
-        if (totalEl) totalEl.textContent = String(total);
-
-        ['N1', 'N2', 'N3', 'N4'].forEach(function (g) {
-          var cEl = document.getElementById('batch-count-' + g.toLowerCase());
-          var pEl = document.getElementById('batch-pct-' + g.toLowerCase());
-          var pct = total > 0 ? (counts[g] / total * 100) : 0;
-          if (cEl) cEl.textContent = String(counts[g]);
-          if (pEl) pEl.textContent = pct.toFixed(1) + '% tổng hồ sơ';
-        });
-
-        var tbody = document.getElementById('batch-result-tbody');
-        if (tbody) {
-          tbody.innerHTML = lastBatchRows.map(function (r, idx) {
-            var probs = r.group_probabilities || [];
-            var probMap = {};
-            probs.forEach(function (p) { probMap[p.code] = p.pct; });
-            var distHtml = ['N1', 'N2', 'N3', 'N4'].map(function (g) {
-              var val = (probMap[g] || 0).toFixed(1);
-              var activeCls = g === r.top_group ? ' mini-pct--top' : '';
-              return '<span class="mini-pct' + activeCls + '"><b>' + g + ':</b> ' + val + '%</span>';
-            }).join('');
-
-            var careersHtml = (r.top_careers || []).slice(0, 5).map(function (c) {
-              var name = typeof c === 'string' ? c : c.name;
-              return '<span class="career-chip-sm">' + escapeHtml(name) + '</span>';
-            }).join('');
-
-            return (
-              '<tr>' +
-                '<td>' + (r.row_index || (idx + 1)) + '</td>' +
-                '<td>' + escapeHtml(r.work_object || '') + '</td>' +
-                '<td>' + escapeHtml(r.environment || '') + '</td>' +
-                '<td><span class="group-pill group-pill--' + r.top_group.toLowerCase() + '">' + r.top_group + '</span> ' + escapeHtml(SHORT_NAMES[r.top_group] || '') + '</td>' +
-                '<td><div class="mini-dist">' + distHtml + '</div></td>' +
-                '<td><div class="career-chip-list">' + careersHtml + '</div></td>' +
-              '</tr>'
-            );
-          }).join('');
-        }
-
-        if (emptyEl) emptyEl.setAttribute('hidden', '');
-        if (contentEl) contentEl.removeAttribute('hidden');
       }
 
       function buildTop5Careers(sortedGroups, workObject) {
@@ -1080,11 +933,13 @@
 
         var g1 = sortedGroups[0];
         var g2 = sortedGroups[1];
+        if (!g1) return [];
 
         if (primaryCareer && WORK_OBJECT_GROUP[workObject] === g1.code) {
           addCareer(primaryCareer, g1.code);
         }
 
+        // Kết hợp nghề từ nhóm dẫn đầu và nhóm kế tiếp nếu nhóm thứ 2 có tỉ lệ đáng kể
         var primaryQuota = (g2 && g2.pct >= 20) ? 3 : 5;
         (CAREERS_BY_GROUP[g1.code] || []).forEach(function (c) {
           if (chosen.length < primaryQuota) addCareer(c, g1.code);
@@ -1151,7 +1006,6 @@
       window.CareerUI = {
         renderSurveyResult: renderSurveyResult,
         resetSurveyResult: resetSurveyResult,
-        renderBatchResult: renderBatchResult,
         resetBatchResult: resetBatchResult,
         buildTop5Careers: buildTop5Careers,
         SHORT_NAMES: SHORT_NAMES,
@@ -1160,7 +1014,7 @@
         ALL_FEATURE_NAMES: ALL_FEATURE_NAMES
       };
 
-      // 3. Điền nhanh hồ sơ mẫu
+      // 3. Điền nhanh hồ sơ mẫu (chỉ điền form, chỉ hiện kết quả khi người dùng ấn nút Phân tích)
       document.querySelectorAll('[data-preset]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var p = PRESETS[btn.getAttribute('data-preset')];
@@ -1175,11 +1029,15 @@
           if (workSel) workSel.value = p.work;
           if (envSel) envSel.value = p.env;
 
+          var form = document.getElementById('survey-form');
+          if (form) {
+            form.dispatchEvent(new Event('change', { bubbles: true }));
+          }
           resetSurveyResult();
         });
       });
 
-      // 4. Fallback khi mở tĩnh không qua Flask server
+      // 4. Fallback khi mở file tĩnh trực tiếp (main.js sẽ xử lý API khi chạy Flask)
       var surveyForm = document.getElementById('survey-form');
       if (surveyForm) {
         surveyForm.addEventListener('submit', function (e) {
