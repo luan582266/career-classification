@@ -36,8 +36,8 @@ Nhằm chống rò rỉ dữ liệu (data leakage) và đảm bảo tính khách
 | Mô hình phân lớp | Accuracy | Macro Precision | Macro Recall | **Macro F1** | **Weighted F1** | Thời gian suy luận (800 mẫu) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Baseline (ZeroR)** | 0.2500 | 0.0625 | 0.2500 | **0.1000** | **0.1000** | < 0.1 ms |
-| **Cây quyết định ID3** | 0.9375 | 0.9376 | 0.9375 | **0.9375** | **0.9375** | ~18.5 ms |
-| **Categorical Naive Bayes** | **0.9500** | **0.9498** | **0.9500** | **0.9498** | **0.9498** | **~5.7 ms** |
+| **Cây quyết định ID3** | 0.9413 | 0.9413 | 0.9413 | **0.9413** | **0.9413** | ~18.5 ms |
+| **Categorical Naive Bayes** | **0.9525** | **0.9523** | **0.9525** | **0.9524** | **0.9524** | **~5.7 ms** |
 
 ![So sánh hiệu năng các mô hình](reports/figures/model_comparison.png)
 
@@ -47,20 +47,20 @@ Nhằm chống rò rỉ dữ liệu (data leakage) và đảm bảo tính khách
 #### Cây quyết định ID3
 | Nhóm nghề mục tiêu | Precision | Recall | **F1-Score** | Support (Số mẫu thực tế) |
 | :--- | :---: | :---: | :---: | :---: |
-| **N1** (Công nghệ - Kỹ thuật - Phân tích) | 0.9347 | 0.9300 | **0.9323** | 200 |
+| **N1** (Công nghệ - Kỹ thuật - Phân tích) | 0.9343 | 0.9250 | **0.9296** | 200 |
 | **N2** (Kinh doanh - Tài chính - Quản lý) | 0.9109 | 0.9200 | **0.9154** | 200 |
-| **N3** (Sáng tạo - Truyền thông - Thiết kế) | 0.9453 | 0.9500 | **0.9476** | 200 |
-| **N4** (Giáo dục – Xã hội – Hỗ trợ) | 0.9596 | 0.9500 | **0.9548** | 200 |
-| **Trung bình toàn cục (Macro Avg)** | **0.9376** | **0.9375** | **0.9375** | **800** |
+| **N3** (Sáng tạo - Truyền thông - Thiết kế) | 0.9552 | 0.9600 | **0.9576** | 200 |
+| **N4** (Giáo dục – Xã hội – Hỗ trợ) | 0.9648 | 0.9600 | **0.9624** | 200 |
+| **Trung bình toàn cục (Macro Avg)** | **0.9413** | **0.9413** | **0.9413** | **800** |
 
 #### Categorical Naive Bayes
 | Nhóm nghề mục tiêu | Precision | Recall | **F1-Score** | Support (Số mẫu thực tế) |
 | :--- | :---: | :---: | :---: | :---: |
-| **N1** (Công nghệ - Kỹ thuật - Phân tích) | 0.9447 | 0.9400 | **0.9424** | 200 |
-| **N2** (Kinh doanh - Tài chính - Quản lý) | 0.9282 | 0.9050 | **0.9165** | 200 |
+| **N1** (Công nghệ - Kỹ thuật - Phân tích) | 0.9450 | 0.9450 | **0.9450** | 200 |
+| **N2** (Kinh doanh - Tài chính - Quản lý) | 0.9286 | 0.9100 | **0.9192** | 200 |
 | **N3** (Sáng tạo - Truyền thông - Thiết kế) | **0.9751** | **0.9800** | **0.9776** | 200 |
-| **N4** (Giáo dục – Xã hội – Hỗ trợ) | 0.9512 | 0.9750 | **0.9630** | 200 |
-| **Trung bình toàn cục (Macro Avg)** | **0.9498** | **0.9500** | **0.9498** | **800** |
+| **N4** (Giáo dục – Xã hội – Hỗ trợ) | 0.9606 | 0.9750 | **0.9677** | 200 |
+| **Trung bình toàn cục (Macro Avg)** | **0.9523** | **0.9525** | **0.9524** | **800** |
 
 ---
 
@@ -73,7 +73,7 @@ Trong các bài toán phân loại đa lớp (Multi-class Classification), chỉ
    $$\text{Macro F1} = \frac{1}{K} \sum_{k=1}^{K} \text{F1}_k$$
    Chỉ số này tính trung bình cộng đơn giản của $F1$ trên toàn bộ 4 nhóm nghề mà **không gán trọng số theo số lượng mẫu**. Điều này buộc mô hình phải học tốt đều trên tất cả các nhóm ngành nghề, ngăn chặn triệt để hiện tượng mô hình "hy sinh" một nhóm nghề khó phân loại để tối ưu độ chính xác chung.
 3. **Mối quan hệ giữa Macro F1 và Weighted F1**:
-   * Khi tập test cân bằng hoàn hảo (mỗi nhóm đúng 25% tổng số mẫu), về mặt toán học $\text{Macro F1} \equiv \text{Weighted F1}$ (cùng đạt $0.9498$ ở Naive Bayes và $0.9375$ ở ID3).
+   * Khi tập test cân bằng hoàn hảo (mỗi nhóm đúng 25% tổng số mẫu), về mặt toán học $\text{Macro F1} \equiv \text{Weighted F1}$ (cùng đạt $0.9524$ ở Naive Bayes và $0.9413$ ở ID3).
    * Tuy nhiên, việc tính toán đồng thời cả Macro F1 và Weighted F1 trong module `src/evaluate.py` là yêu cầu kiến trúc bắt buộc để đảm bảo hệ thống duy trì tính ổn định khi mở rộng sang các tập dữ liệu không cân bằng trong tương lai.
 
 ### 3.2. Phân tích chi tiết Ma trận nhầm lẫn (Confusion Matrix Analysis)
@@ -85,7 +85,7 @@ Trong các bài toán phân loại đa lớp (Multi-class Classification), chỉ
 Từ hai ma trận nhầm lẫn trên 800 mẫu test, các quy luật phân lớp và nhầm lẫn thực tế được làm sáng tỏ:
 
 1. **Cặp nhóm nghề có sự nhầm lẫn cao nhất: `N1` (Công nghệ) $\longleftrightarrow$ `N2` (Kinh doanh/Tài chính)**:
-   * Ở mô hình ID3: Có 12 mẫu N1 bị đoán nhầm sang N2, và 7 mẫu N2 bị đoán nhầm sang N1 (tổng cộng 19 mẫu).
+   * Ở mô hình ID3: Có 12 mẫu N1 bị đoán nhầm sang N2, và 8 mẫu N2 bị đoán nhầm sang N1 (tổng cộng 20 mẫu).
    * Ở mô hình Naive Bayes: Có 9 mẫu N1 bị đoán sang N2, và 9 mẫu N2 bị đoán sang N1 (tổng cộng 18 mẫu).
    * **Giải thích từ bản chất dữ liệu**: Trong 16 đặc trưng khảo sát, cả hai nhóm $N1$ (Đặc biệt là các nghề *Phân tích dữ liệu, Kiểm thử phần mềm*) và $N2$ (như *Phân tích tài chính, Quản trị logistics*) đều yêu cầu rất cao về:
      * `Khả năng tư duy logic` (thường ở mức `high` 4–5)
@@ -103,7 +103,7 @@ Từ hai ma trận nhầm lẫn trên 800 mẫu test, các quy luật phân lớ
 
 ## 4. Phân Tích So Sánh Đối Chiếu Sâu Sắc: ID3 vs Naive Bayes Trên Dữ Liệu Khảo Sát Dạng Bảng
 
-Cả hai thuật toán đều được kiểm thử trên cùng một tập dữ liệu tiền xử lý chuẩn hóa. Kết quả thực nghiệm cho thấy **Categorical Naive Bayes đạt hiệu năng tổng thể vượt trội hơn Cây quyết định ID3** ($95.00\%$ so với $93.75\%$). Dưới đây là phân tích đối chiếu chuyên sâu về mặt lý thuyết và thực tiễn:
+Cả hai thuật toán đều được kiểm thử trên cùng một tập dữ liệu tiền xử lý chuẩn hóa. Kết quả thực nghiệm cho thấy **Categorical Naive Bayes đạt hiệu năng tổng thể vượt trội hơn Cây quyết định ID3** ($95.25\%$ so với $94.13\%$). Dưới đây là phân tích đối chiếu chuyên sâu về mặt lý thuyết và thực tiễn:
 
 ### 4.1. Cơ chế cộng dồn bằng chứng toàn cục vs Phân nhánh cục bộ
 * **Naive Bayes (Mô hình tạo sinh - Generative Model)**:
@@ -133,7 +133,7 @@ Cả hai thuật toán đều được kiểm thử trên cùng một tập dữ
 
 | Tiêu chí so sánh | Cây quyết định ID3 | Categorical Naive Bayes | Đánh giá cho bài toán Khảo sát nghề nghiệp |
 | :--- | :--- | :--- | :--- |
-| **Độ chính xác (Accuracy / F1)** | $93.75\%$ | **$95.00\%$ (Cao hơn)** | **Naive Bayes tối ưu hơn** nhờ khả năng tích lũy bằng chứng từ toàn bộ 16 câu hỏi. |
+| **Độ chính xác (Accuracy / F1)** | $94.13\%$ | **$95.25\%$ (Cao hơn)** | **Naive Bayes tối ưu hơn** nhờ khả năng tích lũy bằng chứng từ toàn bộ 16 câu hỏi. |
 | **Khả năng giải thích (Explainability)** | **Rất trực quan** (Truy vết cây luật IF-THEN rõ ràng) | Dạng điểm số xác suất (Black-box hơn) | **ID3 có lợi thế** khi cần giải thích lý do gợi ý ngành nghề cho người dùng. |
 | **Độ nhạy với nhiễu dữ liệu** | Dễ bị ảnh hưởng do phân mảnh nút lá | Rất bền vững (Robust) nhờ làm trơn Laplace | **Naive Bayes vượt trội** trong việc xử lý các câu trả lời khảo sát có tính chủ quan. |
 | **Tốc độ huấn luyện & suy luận** | Tốn chi phí đệ quy và tính Entropy | Rất nhanh ($O(N \cdot D)$), vector hóa ma trận | **Naive Bayes nhanh gấp 3 lần** trong suy luận hàng loạt (5.7 ms / 800 mẫu). |
